@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="四级背词">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>四级高频背词 · 首页</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-soft: #f0f2f6;
+    --text: #14181f;
+    --text-sub: #6b7280;
+    --text-muted: #9ca3af;
+    --border: #e6e9ef;
+    --primary: #0f9d76;
+    --primary-soft: rgba(15, 157, 118, 0.10);
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.11);
+    --shadow: 0 6px 24px -8px rgba(17, 24, 39, 0.07);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  [data-theme="dark"] {
+    --bg: #0e1217;
+    --surface: #161c24;
+    --surface-soft: #1e2631;
+    --text: #eef1f6;
+    --text-sub: #94a0b2;
+    --text-muted: #647084;
+    --border: #263040;
+    --primary: #22c593;
+    --primary-soft: rgba(34, 197, 147, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: calc(20px + var(--safe-top)) 18px calc(28px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    gap: 16px;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px -3px rgba(15, 157, 118, 0.35);
+  }
+  .brand-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+
+  /* Install Banner (Android PWA) */
+  .install-banner {
+    display: none;
+    background: var(--surface);
+    border: 1px solid rgba(15, 157, 118, 0.28);
+    border-radius: 16px;
+    padding: 13px 15px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: var(--shadow);
+  }
+  .install-banner.show { display: flex; }
+  .install-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .install-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .install-desc { font-size: 11.5px; color: var(--text-sub); }
+  .install-btn {
+    border: none;
+    background: var(--primary);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .install-btn:active { transform: scale(0.96); }
+
+  /* Entry Cards */
+  .deck-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .deck-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 18px 16px;
+    box-shadow: var(--shadow);
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .deck-card:active { transform: scale(0.985); }
+  .deck-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .deck-name {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+  }
+  .deck-desc {
+    font-size: 12.5px;
+    color: var(--text-sub);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+  .deck-arrow {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .deck-progress-bar {
+    height: 5px;
+    background: var(--surface-soft);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 14px;
+  }
+  .deck-progress-fill {
+    height: 100%;
+    background: var(--primary);
+    width: 0%;
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+  .deck-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 9px;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .pill-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 11.5px;
+  }
+  .pill-stat.green { background: var(--primary-soft); color: var(--primary); }
+  .pill-stat.amber { background: var(--amber-soft); color: var(--amber); }
+
+  /* Tips Card */
+  .tips-card {
+    margin-top: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 13px 15px;
+    font-size: 12px;
+    color: var(--text-sub);
+    line-height: 1.65;
+  }
+  .tips-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .sw-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .sw-badge.ready { color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="brand">
+      <img src="./icon-192.png" alt="四级背词" class="brand-icon">
+      <div>
+        <div class="brand-title">四级高频背词</div>
+        <div class="brand-sub">近十年真题含听力全卷 · 官方四级大纲</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="themeBtn" title="切换深浅主题">🌙</button>
+  </header>
+
+  <div class="install-banner" id="installBanner">
+    <div class="install-text">
+      <div class="install-title">安装到安卓手机桌面</div>
+      <div class="install-desc">生成独立图标，全屏秒开、断网也能背词</div>
+    </div>
+    <button class="install-btn" id="installBtn">安装 App</button>
+  </div>
+
+  <main class="deck-list">
+    <a class="deck-card" href="./words.html">
+      <div class="deck-top">
+        <div>
+          <div class="deck-name">四级高频单词</div>
+          <div class="deck-desc">近十年真题全卷 2491 词（含听力 · 官方大纲）· 美式音标与发音 · 全量搭配、派生、近义与形近辨析</div>
+        </div>
+        <span class="deck-arrow">→</span>
+      </div>
+      <div class="deck-progress-bar"><div class="deck-progress-fill" id="wordBar"></div></div>
+      <div class="deck-stats">
+        <span class="pill-stat green" id="wordKnown">已斩 0 / 2491</span>
+        <span class="pill-stat amber" id="wordStar">★ 生词 0</span>
+      </div>
+    </a>
+
+    <a class="deck-card" href="./phrases.html">
+      <div class="deck-top">
+        <div>
+          <div class="deck-name">四级高频词组</div>
+          <div class="deck-desc">近十年真题全卷 625 条（含听力）· 美式朗读 · 同核搭配、近义替换与易混对比</div>
+        </div>
+        <span class="deck-arrow">→</span>
+      </div>
+      <div class="deck-progress-bar"><div class="deck-progress-fill" id="phrBar"></div></div>
+      <div class="deck-stats">
+        <span class="pill-stat green" id="phrKnown">已斩 0 / 625</span>
+        <span class="pill-stat amber" id="phrStar">★ 生词 0</span>
+      </div>
+    </a>
+  </main>
+
+  <section class="tips-card">
+    <div class="tips-row">
+      <strong style="color:var(--text)">离线与桌面安装</strong>
+      <span class="sw-badge" id="swStatus">正在准备离线缓存…</span>
+    </div>
+    <div>安卓 Chrome / Edge / 系统浏览器点右上角菜单 → <b>「添加到主屏幕 / 安装应用」</b>，即可像原生 App 一样永久留在桌面，不再过期消失。如需导入旧进度，进入卡片页点右上角 ⚙️ 粘贴迁移码即可。</div>
+  </section>
+</div>
+
+<script>
+(function() {
+  // Sync theme with word/phrase apps
+  function getTheme() {
+    try {
+      const w = JSON.parse(localStorage.getItem('cet4_recite_v1') || '{}');
+      if (w.theme) return w.theme;
+      const p = JSON.parse(localStorage.getItem('cet4_phrases_v1') || '{}');
+      if (p.theme) return p.theme;
+    } catch {}
+    return localStorage.getItem('cet4_home_theme') || 'light';
+  }
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+  }
+  let theme = getTheme();
+  applyTheme(theme);
+
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(theme);
+    try {
+      localStorage.setItem('cet4_home_theme', theme);
+      for (const key of ['cet4_recite_v1', 'cet4_phrases_v1']) {
+        const obj = JSON.parse(localStorage.getItem(key) || '{}');
+        obj.theme = theme;
+        localStorage.setItem(key, JSON.stringify(obj));
+      }
+    } catch {}
+  });
+
+  // Load live progress summaries from localStorage
+  function loadProgress() {
+    try {
+      const w = JSON.parse(localStorage.getItem('cet4_recite_v1') || '{}');
+      const wTotal = 2491;
+      const wKnown = Object.keys(w.known || {}).length;
+      const wStar = Object.keys(w.star || {}).length;
+      document.getElementById('wordKnown').textContent = '已斩 ' + wKnown + ' / ' + wTotal;
+      document.getElementById('wordStar').textContent = '★ 生词 ' + wStar;
+      document.getElementById('wordBar').style.width = Math.min(100, (wKnown / wTotal) * 100).toFixed(1) + '%';
+    } catch {}
+    try {
+      const p = JSON.parse(localStorage.getItem('cet4_phrases_v1') || '{}');
+      const pTotal = 625;
+      const pKnown = Object.keys(p.known || {}).length;
+      const pStar = Object.keys(p.star || {}).length;
+      document.getElementById('phrKnown').textContent = '已斩 ' + pKnown + ' / ' + pTotal;
+      document.getElementById('phrStar').textContent = '★ 生词 ' + pStar;
+      document.getElementById('phrBar').style.width = Math.min(100, (pKnown / pTotal) * 100).toFixed(1) + '%';
+    } catch {}
+  }
+  loadProgress();
+  window.addEventListener('pageshow', loadProgress);
+
+  // Android PWA install prompt
+  let deferredPrompt = null;
+  const banner = document.getElementById('installBanner');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    banner.classList.add('show');
+  });
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch {}
+    deferredPrompt = null;
+    banner.classList.remove('show');
+  });
+  window.addEventListener('appinstalled', () => {
+    banner.classList.remove('show');
+  });
+
+  // Register Service Worker for offline caching
+  const swEl = document.getElementById('swStatus');
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      if (navigator.serviceWorker.controller) {
+        swEl.textContent = '✓ 已离线缓存，断网可秒开';
+        swEl.classList.add('ready');
+      } else {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'activated') {
+              swEl.textContent = '✓ 已离线缓存，断网可秒开';
+              swEl.classList.add('ready');
+            }
+          });
+        });
+      }
+    }).catch(() => {
+      swEl.textContent = '在线模式运行中';
+    });
+  } else {
+    swEl.textContent = '上传到 HTTPS 网址后自动开启离线缓存';
+  }
+})();
+</script>
+</body>
+</html>

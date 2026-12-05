@@ -1,0 +1,26 @@
+{
+  "name": "四级高频背词 · 真题词库",
+  "short_name": "四级背词",
+  "description": "四级近十年真题高频单词与高频词组（含听力全卷 + 参考官方四级大纲），极简美式背诵卡，支持离线使用",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f9",
+  "theme_color": "#2563eb",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
