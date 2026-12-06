@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet4-pwa-v7';
+const CACHE_NAME = 'cet4-pwa-v8';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -6,7 +6,10 @@ const PRECACHE_URLS = [
   './phrases.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './bg-morning.jpg',
+  './bg-noon.jpg',
+  './bg-night.jpg'
 ];
 
 self.addEventListener('install', (event) => {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#0f9d76">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -25,6 +25,8 @@
     --primary-soft: rgba(15, 157, 118, 0.10);
     --amber: #d97706;
     --amber-soft: rgba(217, 119, 6, 0.11);
+    --blue: #2563eb;
+    --blue-soft: rgba(37, 99, 235, 0.10);
     --shadow: 0 6px 24px -8px rgba(17, 24, 39, 0.07);
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -41,6 +43,8 @@
     --primary-soft: rgba(34, 197, 147, 0.14);
     --amber: #f59e0b;
     --amber-soft: rgba(245, 158, 11, 0.14);
+    --blue: #60a5fa;
+    --blue-soft: rgba(96, 165, 250, 0.15);
     --shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -55,11 +59,11 @@
   .wrap {
     max-width: 520px;
     margin: 0 auto;
-    padding: calc(20px + var(--safe-top)) 18px calc(28px + var(--safe-bottom));
+    padding: calc(18px + var(--safe-top)) 18px calc(28px + var(--safe-bottom));
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    gap: 16px;
+    gap: 14px;
   }
   .header {
     display: flex;
@@ -103,6 +107,69 @@
   }
   .icon-btn:active { transform: scale(0.95); }
 
+  /* Mode Switch Card (学习模式 / 速刷模式) */
+  .mode-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 10px 12px 11px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mode-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--surface-soft);
+    padding: 4px;
+    border-radius: 13px;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .mode-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.12);
+  }
+  .mode-btn[data-mode="speed"].active {
+    color: var(--amber);
+  }
+  .mode-hint {
+    font-size: 11.5px;
+    color: var(--text-sub);
+    line-height: 1.5;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mode-iso-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   /* Install Banner (Android PWA) */
   .install-banner {
     display: none;
@@ -142,7 +209,6 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    margin-top: 4px;
   }
   .deck-card {
     display: block;
@@ -203,8 +269,9 @@
   .deck-stats {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-top: 9px;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
     font-size: 12px;
     color: var(--text-sub);
   }
@@ -212,13 +279,14 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 2px 9px;
+    padding: 2.5px 9px;
     border-radius: 999px;
     font-weight: 600;
     font-size: 11.5px;
   }
   .pill-stat.green { background: var(--primary-soft); color: var(--primary); }
-  .pill-stat.amber { background: var(--amber-soft); color: var(--amber); }
+  .pill-stat.blue { background: var(--blue-soft); color: var(--blue); }
+  .pill-stat.amber { background: var(--amber-soft); color: var(--amber); margin-left: auto; }
 
   /* Tips Card */
   .tips-card {
@@ -258,6 +326,17 @@
     <button class="icon-btn" id="themeBtn" title="切换深浅主题">🌙</button>
   </header>
 
+  <section class="mode-card" aria-label="背词模式切换">
+    <div class="mode-seg" id="modeSwitch">
+      <button class="mode-btn active" data-mode="learn" type="button">📖 学习模式</button>
+      <button class="mode-btn" data-mode="speed" type="button">⚡ 速刷模式</button>
+    </div>
+    <div class="mode-hint">
+      <span id="modeHintText">10 词小组两关精学（英译中 → 中译英）+ 动态多轮复习</span>
+      <span class="mode-iso-tag">双模式进度独立</span>
+    </div>
+  </section>
+
   <div class="install-banner" id="installBanner">
     <div class="install-text">
       <div class="install-title">安装到安卓手机桌面</div>
@@ -267,7 +346,7 @@
   </div>
 
   <main class="deck-list">
-    <a class="deck-card" href="./words.html">
+    <a class="deck-card" id="wordDeckLink" href="./words.html?mode=learn">
       <div class="deck-top">
         <div>
           <div class="deck-name">四级高频单词</div>
@@ -278,11 +357,12 @@
       <div class="deck-progress-bar"><div class="deck-progress-fill" id="wordBar"></div></div>
       <div class="deck-stats">
         <span class="pill-stat green" id="wordKnown">已斩 0 / 2491</span>
+        <span class="pill-stat blue" id="wordReview">待复习 0</span>
         <span class="pill-stat amber" id="wordStar">★ 生词 0</span>
       </div>
     </a>
 
-    <a class="deck-card" href="./phrases.html">
+    <a class="deck-card" id="phrDeckLink" href="./phrases.html?mode=learn">
       <div class="deck-top">
         <div>
           <div class="deck-name">四级高频词组</div>
@@ -293,6 +373,7 @@
       <div class="deck-progress-bar"><div class="deck-progress-fill" id="phrBar"></div></div>
       <div class="deck-stats">
         <span class="pill-stat green" id="phrKnown">已斩 0 / 625</span>
+        <span class="pill-stat blue" id="phrReview">待复习 0</span>
         <span class="pill-stat amber" id="phrStar">★ 生词 0</span>
       </div>
     </a>
@@ -303,15 +384,34 @@
       <strong style="color:var(--text)">离线与桌面安装</strong>
       <span class="sw-badge" id="swStatus">正在准备离线缓存…</span>
     </div>
-    <div>安卓 Chrome / Edge / 系统浏览器点右上角菜单 → <b>「添加到主屏幕 / 安装应用」</b>，即可像原生 App 一样永久留在桌面，不再过期消失。如需导入旧进度，进入卡片页点右上角 ⚙️ 粘贴迁移码即可。</div>
+    <div>安卓 Chrome / Edge / 系统浏览器点右上角菜单 → <b>「添加到主屏幕 / 安装应用」</b>，即可像原生 App 一样永久留在桌面。学习模式与速刷模式首次均自动继承旧进度，此后两者进度与生词本完全独立。</div>
   </section>
 </div>
 
 <script>
 (function() {
-  // Sync theme with word/phrase apps (Home page is the sole theme toggle)
+  const MODE_KEY = 'cet4_app_mode';
+  const THEME_KEY = 'cet4_home_theme';
+
+  function getTodayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function getMode() {
+    try {
+      const m = localStorage.getItem(MODE_KEY);
+      if (m === 'learn' || m === 'speed') return m;
+    } catch {}
+    return 'learn';
+  }
+  let currentMode = getMode();
+
   function getTheme() {
-    const home = localStorage.getItem('cet4_home_theme');
+    const home = localStorage.getItem(THEME_KEY);
     if (home === 'dark' || home === 'light') return home;
     try {
       const w = JSON.parse(localStorage.getItem('cet4_recite_v1') || '{}');
@@ -327,46 +427,104 @@
   }
   let theme = getTheme();
   applyTheme(theme);
-  try { localStorage.setItem('cet4_home_theme', theme); } catch {}
+  try { localStorage.setItem(THEME_KEY, theme); } catch {}
 
   document.getElementById('themeBtn').addEventListener('click', () => {
     theme = theme === 'dark' ? 'light' : 'dark';
     applyTheme(theme);
     try {
-      localStorage.setItem('cet4_home_theme', theme);
-      for (const key of ['cet4_recite_v1', 'cet4_phrases_v1']) {
-        const obj = JSON.parse(localStorage.getItem(key) || '{}');
+      localStorage.setItem(THEME_KEY, theme);
+      const keys = [
+        'cet4_recite_v1', 'cet4_phrases_v1',
+        'cet4_recite_v2_learn', 'cet4_recite_v2_speed',
+        'cet4_phrases_v2_learn', 'cet4_phrases_v2_speed'
+      ];
+      for (const key of keys) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const obj = JSON.parse(raw);
         obj.theme = theme;
         localStorage.setItem(key, JSON.stringify(obj));
       }
     } catch {}
   });
 
-  // Load live progress summaries from localStorage
-  function loadProgress() {
+  function readBookData(modeKey, legacyKey) {
     try {
-      const w = JSON.parse(localStorage.getItem('cet4_recite_v1') || '{}');
+      const raw = localStorage.getItem(modeKey);
+      if (raw !== null) return JSON.parse(raw || '{}');
+      const oldRaw = localStorage.getItem(legacyKey);
+      if (oldRaw !== null) return JSON.parse(oldRaw || '{}');
+    } catch {}
+    return {};
+  }
+
+  function countDueReviews(data, today) {
+    const srs = data && data.srs;
+    if (!srs || typeof srs !== 'object') return 0;
+    let cnt = 0;
+    for (const k of Object.keys(srs)) {
+      const r = srs[k];
+      if (r && !r.mastered && r.nextReview && r.nextReview <= today) cnt++;
+    }
+    return cnt;
+  }
+
+  function applyModeUI() {
+    document.querySelectorAll('#modeSwitch .mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === currentMode);
+    });
+    document.getElementById('modeHintText').textContent = currentMode === 'learn'
+      ? '10 词小组两关精学（英译中 → 中译英）+ 动态多轮复习'
+      : '极速刷词过关 + 动态多轮复习（无两关考核）';
+    document.getElementById('wordDeckLink').href = './words.html?mode=' + currentMode;
+    document.getElementById('phrDeckLink').href = './phrases.html?mode=' + currentMode;
+  }
+
+  function loadProgress() {
+    const today = getTodayStr();
+    const wKey = 'cet4_recite_v2_' + currentMode;
+    const pKey = 'cet4_phrases_v2_' + currentMode;
+    try {
+      const w = readBookData(wKey, 'cet4_recite_v1');
       const wTotal = 2491;
       const wKnown = Object.keys(w.known || {}).length;
       const wStar = Object.keys(w.star || {}).length;
+      const wDue = countDueReviews(w, today);
       document.getElementById('wordKnown').textContent = '已斩 ' + wKnown + ' / ' + wTotal;
+      document.getElementById('wordReview').textContent = '待复习 ' + wDue;
       document.getElementById('wordStar').textContent = '★ 生词 ' + wStar;
       document.getElementById('wordBar').style.width = Math.min(100, (wKnown / wTotal) * 100).toFixed(1) + '%';
     } catch {}
     try {
-      const p = JSON.parse(localStorage.getItem('cet4_phrases_v1') || '{}');
+      const p = readBookData(pKey, 'cet4_phrases_v1');
       const pTotal = 625;
       const pKnown = Object.keys(p.known || {}).length;
       const pStar = Object.keys(p.star || {}).length;
+      const pDue = countDueReviews(p, today);
       document.getElementById('phrKnown').textContent = '已斩 ' + pKnown + ' / ' + pTotal;
+      document.getElementById('phrReview').textContent = '待复习 ' + pDue;
       document.getElementById('phrStar').textContent = '★ 生词 ' + pStar;
       document.getElementById('phrBar').style.width = Math.min(100, (pKnown / pTotal) * 100).toFixed(1) + '%';
     } catch {}
   }
+
+  document.getElementById('modeSwitch').addEventListener('click', (e) => {
+    const btn = e.target.closest('.mode-btn');
+    if (!btn || btn.dataset.mode === currentMode) return;
+    currentMode = btn.dataset.mode;
+    try { localStorage.setItem(MODE_KEY, currentMode); } catch {}
+    applyModeUI();
+    loadProgress();
+  });
+
+  applyModeUI();
   loadProgress();
   window.addEventListener('pageshow', () => {
+    currentMode = getMode();
     theme = getTheme();
     applyTheme(theme);
+    applyModeUI();
     loadProgress();
   });
 
