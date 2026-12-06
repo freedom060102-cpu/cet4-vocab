@@ -709,18 +709,16 @@
     display: flex;
     gap: 8px;
     align-items: center;
+    justify-content: space-between;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
   }
-  .search-input {
-    flex: 1;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    border-radius: 10px;
-    padding: 7px 11px;
-    font-size: 13.5px;
-    outline: none;
+  .list-toolbar-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .word-list {
     flex: 1;
@@ -952,7 +950,7 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s, transform 0.2s;
-    z-index: 80;
+    z-index: 100;
     max-width: 92vw;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   }
@@ -1180,7 +1178,7 @@
   .spell-overlay {
     position: fixed;
     inset: 0;
-    z-index: 90;
+    z-index: 95;
     background: var(--bg);
     display: none;
     flex-direction: column;
@@ -1476,6 +1474,324 @@
   }
   .kb-key.kb-submit:active { transform: scale(0.97); opacity: 0.92; background: var(--primary-strong); color: #ffffff; }
 
+  /* ==================== WHOLE-BOOK SEARCH OVERLAY ==================== */
+  .search-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 85;
+    background: var(--bg);
+    display: none;
+    flex-direction: column;
+    padding-top: var(--safe-top);
+    padding-bottom: calc(var(--safe-bottom) + var(--bottom-clearance));
+  }
+  .search-overlay.open { display: flex; animation: fadeUp 0.16s ease-out; }
+  .search-shell {
+    flex: 1;
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .search-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .search-topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .search-box-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-box-ic {
+    position: absolute;
+    left: 11px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .book-search-input {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 8.5px 34px 8.5px 34px;
+    font-size: 14.5px;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .book-search-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+  .book-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .search-clear-btn {
+    position: absolute;
+    right: 7px;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .search-clear-btn:active { transform: scale(0.92); }
+  .search-cancel-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .search-cancel-btn:active { opacity: 0.7; }
+  .search-meta-bar {
+    padding: 8px 16px 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .search-results {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 12px 24px;
+  }
+  .search-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 13px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.14s ease, transform 0.12s ease;
+  }
+  .search-item:active {
+    transform: scale(0.99);
+    border-color: var(--primary);
+  }
+  .search-item-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .search-item-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .search-item-word {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .search-item-ph {
+    font-size: 12.5px;
+    color: var(--text-sub);
+  }
+  .search-item-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .search-lv-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-sub);
+    background: var(--surface-soft);
+    padding: 1.5px 7px;
+    border-radius: 999px;
+  }
+  .search-item-cn {
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: var(--text-sub);
+    word-break: break-word;
+  }
+  .search-item-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .search-speak-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .search-speak-btn:active { transform: scale(0.92); }
+  .search-hl {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    padding: 0 2px;
+    border-radius: 4px;
+  }
+  .search-empty-guide {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin: 6px 2px 12px;
+    color: var(--text-sub);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .search-empty-guide strong {
+    display: block;
+    color: var(--text);
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .search-hist-box {
+    padding: 4px 2px 12px;
+  }
+  .search-hist-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    padding: 0 2px;
+  }
+  .search-hist-clear {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+  .search-hist-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .search-hist-chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .search-hist-chip:active { transform: scale(0.95); }
+
+  /* Search Result Full Detail Pane */
+  .search-detail-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .search-detail-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .search-detail-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .search-detail-footer {
+    padding: 10px 14px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .sd-foot-btn {
+    flex: 1;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .sd-foot-btn:active { transform: scale(0.98); }
+  .sd-foot-btn.known-active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: rgba(15, 157, 118, 0.3);
+  }
+  .sd-foot-btn.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: transparent;
+  }
+
 </style>
 </head>
 <body>
@@ -1488,7 +1804,12 @@
         <button class="seg-btn active" data-ds="full" style="cursor:default">四级全卷 (625条)</button>
       </div>
       <button class="icon-btn" id="modeToggleBtn" title="切换卡片/列表视图">📋</button>
-      <button class="icon-btn" id="themeBtn" title="夜间模式">🌙</button>
+      <button class="icon-btn" id="searchBtn" type="button" title="搜索整本词书 (快捷键 /)" aria-label="搜索整本词书">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.6-3.6"></path>
+        </svg>
+      </button>
       <button class="icon-btn" id="settingsBtn" title="设置与进度">⚙️</button>
     </div>
 
@@ -1592,7 +1913,7 @@
     <!-- List View (Preserved) -->
     <div class="list-view" id="listView">
       <div class="list-toolbar">
-        <input type="search" class="search-input" id="searchInput" placeholder="搜索英文词组或中文意思...">
+        <span class="list-toolbar-hint">点击英文发音 · 点击释义翻开自测</span>
         <button class="pill-btn active" id="listMaskBtn">🙈 遮挡释义</button>
       </div>
       <div class="star-edit-bar" id="starEditBar">
@@ -1613,6 +1934,68 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- Whole-Book Search Overlay -->
+<div class="search-overlay" id="searchModal" aria-hidden="true">
+  <div class="search-shell">
+    <div class="search-pane" id="searchListPane">
+      <div class="search-topbar">
+        <div class="search-box-wrap">
+          <svg class="search-box-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.6-3.6"></path>
+          </svg>
+          <input type="search" class="book-search-input" id="bookSearchInput" placeholder="搜索整本词书 (625条) 英文或中文..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <button class="search-clear-btn" id="bookSearchClearBtn" type="button" aria-label="清空搜索" style="display:none">✕</button>
+        </div>
+        <button class="search-cancel-btn" id="searchCloseBtn" type="button">取消</button>
+      </div>
+      <div class="search-meta-bar" id="searchMetaBar"></div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="search-pane" id="searchDetailPane" style="display:none">
+      <div class="search-detail-topbar">
+        <button class="spell-back-btn" id="searchDetailBackBtn" type="button">← 返回搜索</button>
+        <span class="search-detail-title" id="searchDetailTitle">词书详情</span>
+        <button class="search-cancel-btn" id="searchDetailCloseBtn" type="button">关闭</button>
+      </div>
+      <div class="search-detail-scroll" id="searchDetailScroll">
+        <div class="detail-header">
+          <div class="detail-top-row">
+            <div class="detail-word" id="sdWord"></div>
+            <div class="detail-top-actions">
+              <span class="decision-chip peek" id="sdStatusChip"></span>
+              <button class="spell-toggle-btn" id="sdSpellBtn" type="button" title="拼写练习" aria-label="拼写练习">
+                <svg viewBox="0 0 28 24" width="21" height="19" fill="none" aria-hidden="true">
+                  <text x="14" y="14.5" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="11.5" font-weight="800" fill="currentColor" letter-spacing="0.2">abc</text>
+                  <path d="M4.5 19h19" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <button class="star-toggle-btn" id="sdStarBtn" type="button" title="加入/取消生词本" aria-label="加入或取消生词本">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="detail-sub-row">
+            <button class="detail-phone-btn" id="sdPhoneBtn" type="button">
+              <span id="sdPhone"></span><span class="us-badge">美音</span><span>🔊</span>
+            </button>
+            <span class="detail-meta-txt" id="sdMeta"></span>
+          </div>
+          <div class="meaning-block" id="sdMeaning"></div>
+        </div>
+        <div id="sdExpansionMount"></div>
+      </div>
+      <div class="search-detail-footer">
+        <button class="sd-foot-btn" id="sdToggleKnownBtn" type="button">✅ 标记已斩</button>
+        <button class="sd-foot-btn primary" id="sdJumpLevelBtn" type="button">定位到所在关卡</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Spelling Practice Overlay (Option 2: Whole-Word Submit & Check) -->
 <div class="spell-overlay" id="spellModal" aria-hidden="true">
@@ -1783,8 +2166,13 @@ const DATA = {
     phase: saved.alwaysShow ? 'detail' : 'recall', // 'recall' | 'detail'
     detailIntent: saved.alwaysShow ? 'peek' : null, // 'easy' | 'hard' | 'peek' | null
     listMasked: true,
-    search: '',
-    theme: saved.theme || 'light',
+    theme: (function() {
+      try {
+        const home = localStorage.getItem('cet4_home_theme');
+        if (home === 'dark' || home === 'light') return home;
+      } catch {}
+      return saved.theme || 'light';
+    })(),
     autoSpeak: !!saved.autoSpeak,
     detailAutoSpeak: saved.detailAutoSpeak !== undefined ? !!saved.detailAutoSpeak : true,
     alwaysShow: !!saved.alwaysShow,
@@ -1869,8 +2257,11 @@ const DATA = {
   }
 
   function applyTheme() {
+    try {
+      const home = localStorage.getItem('cet4_home_theme');
+      if (home === 'dark' || home === 'light') state.theme = home;
+    } catch {}
     document.documentElement.setAttribute('data-theme', state.theme);
-    document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
   }
 
   function buildGroupSelect() {
@@ -2060,18 +2451,7 @@ const DATA = {
       });
     }
 
-    if (state.search && state.view === 'list') {
-      const q = state.search.trim().toLowerCase();
-      if (q) {
-        filtered = DATA[state.ds]
-          .map((x, i) => ({ item: x, rank: i + 1 }))
-          .filter(entry => {
-            const [w, , m] = DICT[entry.item[0]];
-            return w.toLowerCase().includes(q) || m.toLowerCase().includes(q);
-          })
-          .slice(0, 200);
-      }
-    } else if (state.shuffle && state.view === 'card') {
+    if (state.shuffle && state.view === 'card') {
       for (let i = filtered.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
@@ -2315,8 +2695,8 @@ const DATA = {
     return '';
   }
 
-  function renderExpansions(wid, word) {
-    const mount = document.getElementById('expansionMount');
+  function renderExpansions(wid, word, targetMount) {
+    const mount = targetMount || document.getElementById('expansionMount');
     const exp = EXP[wid] || {};
     let html = '';
 
@@ -3008,7 +3388,7 @@ const DATA = {
 
   function renderList() {
     const container = document.getElementById('wordListContainer');
-    const isStarFilter = state.filter === 'star' && !state.search.trim();
+    const isStarFilter = state.filter === 'star';
     const starBar = document.getElementById('starEditBar');
     starBar.classList.toggle('show', isStarFilter);
 
@@ -3032,9 +3412,9 @@ const DATA = {
     document.getElementById('progressFill').style.width = (baseRangeStats.total ? (baseRangeStats.known / baseRangeStats.total * 100) : 0) + '%';
 
     if (activeDeck.length === 0) {
-      if (state.filter === 'star' && !state.search.trim()) {
+      if (state.filter === 'star') {
         container.innerHTML = '<div class="empty-state">生词本里还没有' + ITEM_NAME + ' ✨<br>在详情页点击右上角五角星 ★ 即可加入生词本</div>';
-      } else if (state.filter === 'known' && !state.search.trim()) {
+      } else if (state.filter === 'known') {
         container.innerHTML = '<div class="empty-state">还没有已斩' + ITEM_NAME + ' ✨<br>去「待背」里开始斩词吧 🚀</div>';
       } else {
         container.innerHTML = '<div class="empty-state">当前筛选条件下没有' + ITEM_NAME + ' ✨<br>可切换上方「全部」或更换关卡</div>';
@@ -3164,6 +3544,269 @@ const DATA = {
   }
 
 
+
+  // ==================== WHOLE-BOOK SEARCH OVERLAY ====================
+  const SEARCH_HIST_KEY = STORE_KEY + '_search_hist';
+  const searchState = {
+    open: false,
+    mode: 'list', // 'list' | 'detail'
+    query: '',
+    currentEntry: null, // { wid, rank, freq, level }
+    modified: false
+  };
+
+  function loadSearchHistory() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SEARCH_HIST_KEY) || '[]');
+      return Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x.trim()).slice(0, 8) : [];
+    } catch { return []; }
+  }
+
+  function pushSearchHistory(term) {
+    const clean = String(term || '').trim();
+    if (!clean) return;
+    const hist = loadSearchHistory().filter(x => x.toLowerCase() !== clean.toLowerCase());
+    hist.unshift(clean);
+    try { localStorage.setItem(SEARCH_HIST_KEY, JSON.stringify(hist.slice(0, 8))); } catch {}
+  }
+
+  function clearSearchHistory() {
+    try { localStorage.removeItem(SEARCH_HIST_KEY); } catch {}
+    renderBookSearchResults();
+  }
+
+  function highlightSearchMatch(text, q) {
+    const raw = String(text || '');
+    if (!q) return esc(raw);
+    const lower = raw.toLowerCase();
+    const ql = q.toLowerCase();
+    let out = '';
+    let idx = 0;
+    let pos;
+    while ((pos = lower.indexOf(ql, idx)) !== -1) {
+      out += esc(raw.slice(idx, pos)) + '<mark class="search-hl">' + esc(raw.slice(pos, pos + ql.length)) + '</mark>';
+      idx = pos + ql.length;
+    }
+    return out + esc(raw.slice(idx));
+  }
+
+  function openBookSearch() {
+    searchState.open = true;
+    searchState.mode = 'list';
+    searchState.currentEntry = null;
+    searchState.modified = false;
+    const overlay = document.getElementById('searchModal');
+    document.getElementById('searchListPane').style.display = 'flex';
+    document.getElementById('searchDetailPane').style.display = 'none';
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    const inp = document.getElementById('bookSearchInput');
+    inp.value = searchState.query;
+    document.getElementById('bookSearchClearBtn').style.display = searchState.query ? 'inline-flex' : 'none';
+    renderBookSearchResults();
+    setTimeout(() => { try { inp.focus(); inp.select(); } catch {} }, 40);
+  }
+
+  function closeBookSearch() {
+    if (!searchState.open) return;
+    searchState.open = false;
+    searchState.mode = 'list';
+    searchState.currentEntry = null;
+    const overlay = document.getElementById('searchModal');
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    const inp = document.getElementById('bookSearchInput');
+    if (inp) inp.blur();
+
+    if (searchState.modified) {
+      searchState.modified = false;
+      buildGroupSelect();
+      if (state.view === 'list') {
+        rebuildDeck(true);
+        render();
+      } else {
+        // Keep current card/phase intact when possible; refresh counts & badges
+        const prevPhase = state.phase;
+        const prevIntent = state.detailIntent;
+        const curWord = activeDeck[state.idx] ? DICT[activeDeck[state.idx].item[0]][0] : null;
+        rebuildDeck(true);
+        const stillSame = curWord && activeDeck[state.idx] && DICT[activeDeck[state.idx].item[0]][0] === curWord;
+        if (stillSame) {
+          state.phase = prevPhase;
+          state.detailIntent = prevIntent;
+        }
+        render();
+      }
+    }
+  }
+
+  function backToSearchList() {
+    searchState.mode = 'list';
+    searchState.currentEntry = null;
+    document.getElementById('searchDetailPane').style.display = 'none';
+    document.getElementById('searchListPane').style.display = 'flex';
+    renderBookSearchResults();
+  }
+
+  function renderBookSearchResults() {
+    const raw = DATA[state.ds];
+    const total = raw.length;
+    const q = searchState.query.trim();
+    const ql = q.toLowerCase();
+    const metaBar = document.getElementById('searchMetaBar');
+    const listEl = document.getElementById('searchResults');
+
+    if (!ql) {
+      metaBar.textContent = '搜索范围：整本词书全部 ' + total + ' ' + UNIT;
+      const hist = loadSearchHistory();
+      let html =
+        '<div class="search-empty-guide">' +
+          '<strong>全书极速查词</strong>' +
+          '输入英文' + ITEM_NAME + '或中文释义，将在整本词书全部 <b>' + total + ' ' + UNIT + '</b> 中即时搜索，不受当前关卡或筛选条件限制。点击结果可查看完整真题例句、发音与拼写。' +
+        '</div>';
+      if (hist.length > 0) {
+        html +=
+          '<div class="search-hist-box">' +
+            '<div class="search-hist-head"><span>最近查看</span><button class="search-hist-clear" id="clearSearchHistBtn" type="button">清空</button></div>' +
+            '<div class="search-hist-chips">' +
+              hist.map(term => '<button class="search-hist-chip" type="button" data-hist="' + esc(term) + '">' + esc(term) + '</button>').join('') +
+            '</div>' +
+          '</div>';
+      }
+      listEl.innerHTML = html;
+      const clearBtn = document.getElementById('clearSearchHistBtn');
+      if (clearBtn) clearBtn.addEventListener('click', clearSearchHistory);
+      listEl.querySelectorAll('.search-hist-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const term = btn.getAttribute('data-hist') || '';
+          searchState.query = term;
+          const inp = document.getElementById('bookSearchInput');
+          inp.value = term;
+          document.getElementById('bookSearchClearBtn').style.display = term ? 'inline-flex' : 'none';
+          renderBookSearchResults();
+        });
+      });
+      return;
+    }
+
+    const matches = [];
+    for (let i = 0; i < total; i++) {
+      const item = raw[i];
+      const wid = item[0];
+      const freq = item[1];
+      const [word, phone, meaning] = DICT[wid];
+      const wLower = word.toLowerCase();
+      const mLower = meaning.toLowerCase();
+      let tier = -1;
+      if (wLower === ql) tier = 0;
+      else if (wLower.startsWith(ql)) tier = 1;
+      else if (wLower.includes(ql)) tier = 2;
+      else if (mLower.includes(ql)) tier = 3;
+      if (tier >= 0) {
+        matches.push({ wid, rank: i + 1, freq, level: Math.floor(i / 50) + 1, word, phone, meaning, tier });
+      }
+    }
+    matches.sort((a, b) => (a.tier - b.tier) || (a.rank - b.rank));
+
+    const limit = 150;
+    if (matches.length === 0) {
+      metaBar.textContent = '整本词书找到 0 个匹配结果';
+      listEl.innerHTML = '<div class="empty-state">整本词书中没有找到与「' + esc(q) + '」匹配的' + ITEM_NAME + '<br>试试缩短关键词或切换英文/中文搜索</div>';
+      return;
+    }
+
+    metaBar.textContent = matches.length > limit
+      ? ('整本词书共匹配 ' + matches.length + ' ' + UNIT + '（展示前 ' + limit + ' 项）')
+      : ('整本词书找到 ' + matches.length + ' ' + UNIT);
+
+    const frag = document.createDocumentFragment();
+    for (const m of matches.slice(0, limit)) {
+      const div = document.createElement('div');
+      div.className = 'search-item';
+      const isStar = !!state.star[m.word];
+      const isKnown = !!state.known[m.word];
+      let statusBadges = '<span class="search-lv-tag">第 ' + m.level + ' 关 · #' + m.rank + '</span>';
+      if (isKnown) statusBadges += '<span class="status-dot known" style="margin-left:0">已斩</span>';
+      if (isStar) statusBadges += '<span class="status-dot star" style="margin-left:0">生词</span>';
+
+      div.innerHTML =
+        '<div class="search-item-main">' +
+          '<div class="search-item-head">' +
+            '<span class="search-item-word">' + highlightSearchMatch(m.word, q) + '</span>' +
+            (m.phone ? '<span class="search-item-ph">' + esc(m.phone) + '</span>' : '') +
+          '</div>' +
+          '<div class="search-item-badges">' + statusBadges + '</div>' +
+          '<div class="search-item-cn">' + highlightSearchMatch(m.meaning, q) + '</div>' +
+        '</div>' +
+        '<div class="search-item-side">' +
+          '<span class="list-freq">' + m.freq + '次</span>' +
+          '<button class="search-speak-btn" type="button" title="美式发音" aria-label="美式发音">🔊</button>' +
+        '</div>';
+
+      div.querySelector('.search-speak-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        speakWord(m.word);
+      });
+      div.addEventListener('click', () => {
+        pushSearchHistory(m.word);
+        openSearchDetail(m);
+      });
+      frag.appendChild(div);
+    }
+    listEl.innerHTML = '';
+    listEl.appendChild(frag);
+    listEl.scrollTop = 0;
+  }
+
+  function updateSearchDetailStatusUI() {
+    const entry = searchState.currentEntry;
+    if (!entry) return;
+    const word = DICT[entry.wid][0];
+    const isStar = !!state.star[word];
+    const isKnown = !!state.known[word];
+
+    const starBtn = document.getElementById('sdStarBtn');
+    starBtn.classList.toggle('active', isStar);
+    starBtn.setAttribute('aria-pressed', isStar ? 'true' : 'false');
+    starBtn.title = isStar ? '已加入生词本（再次点击取消）' : '点击加入生词本';
+
+    const chip = document.getElementById('sdStatusChip');
+    if (isKnown) {
+      chip.className = 'decision-chip easy';
+      chip.textContent = '✅ 已斩';
+    } else if (isStar) {
+      chip.className = 'decision-chip hard';
+      chip.textContent = '⭐ 生词本';
+    } else {
+      chip.className = 'decision-chip peek';
+      chip.textContent = '待背';
+    }
+
+    const knownBtn = document.getElementById('sdToggleKnownBtn');
+    knownBtn.classList.toggle('known-active', isKnown);
+    knownBtn.textContent = isKnown ? '✅ 已斩（点击撤销）' : '✅ 标记已斩';
+  }
+
+  function openSearchDetail(entry) {
+    searchState.mode = 'detail';
+    searchState.currentEntry = entry;
+    const [word, phone, meaning] = DICT[entry.wid];
+    const freqText = (SINGLE_DATASET ? '真题考频 ' : (state.ds === 'full' ? '总考频 ' : '非听力考频 ')) + entry.freq + ' 次';
+
+    document.getElementById('searchListPane').style.display = 'none';
+    document.getElementById('searchDetailPane').style.display = 'flex';
+    document.getElementById('searchDetailTitle').textContent = '第 ' + entry.level + ' 关 · 考频 #' + entry.rank;
+    document.getElementById('sdWord').textContent = word;
+    document.getElementById('sdPhone').textContent = phone || (IS_PHRASE ? '美式朗读' : '/-/');
+    document.getElementById('sdMeta').textContent = '考频 #' + entry.rank + ' · ' + freqText;
+    document.getElementById('sdMeaning').innerHTML = formatMeaningHtml(meaning);
+    document.getElementById('sdJumpLevelBtn').textContent = '定位到第 ' + entry.level + ' 关';
+    updateSearchDetailStatusUI();
+    renderExpansions(entry.wid, word, document.getElementById('sdExpansionMount'));
+    document.getElementById('searchDetailScroll').scrollTop = 0;
+    if (state.detailAutoSpeak) speakWord(word);
+  }
+
   // ==================== SPELLING PRACTICE (Option 2: Whole-Word Submit & Check) ====================
   const spellState = {
     open: false,
@@ -3198,10 +3841,14 @@ const DATA = {
     return { letters, blueprint };
   }
 
-  function openSpellMode() {
-    if (activeDeck.length === 0) return;
-    const entry = activeDeck[state.idx];
-    const wid = entry.item[0];
+  function openSpellMode(customWid) {
+    let wid;
+    if (typeof customWid === 'number') {
+      wid = customWid;
+    } else {
+      if (activeDeck.length === 0) return;
+      wid = activeDeck[state.idx].item[0];
+    }
     const [word, phone, meaning] = DICT[wid];
     const exp = EXP[wid] || {};
     const firstEx = (exp.e && exp.e.length) ? exp.e[0][0] : '';
@@ -3484,10 +4131,92 @@ const DATA = {
     render();
   });
 
-  document.getElementById('themeBtn').addEventListener('click', () => {
-    state.theme = state.theme === 'dark' ? 'light' : 'dark';
-    applyTheme();
+// Whole-book search controls
+  document.getElementById('searchBtn').addEventListener('click', openBookSearch);
+  document.getElementById('searchCloseBtn').addEventListener('click', closeBookSearch);
+  document.getElementById('searchDetailCloseBtn').addEventListener('click', closeBookSearch);
+  document.getElementById('searchDetailBackBtn').addEventListener('click', backToSearchList);
+
+  const bookSearchInput = document.getElementById('bookSearchInput');
+  const bookSearchClearBtn = document.getElementById('bookSearchClearBtn');
+  bookSearchInput.addEventListener('input', (e) => {
+    searchState.query = e.target.value;
+    bookSearchClearBtn.style.display = searchState.query ? 'inline-flex' : 'none';
+    renderBookSearchResults();
+  });
+  bookSearchClearBtn.addEventListener('click', () => {
+    searchState.query = '';
+    bookSearchInput.value = '';
+    bookSearchClearBtn.style.display = 'none';
+    renderBookSearchResults();
+    bookSearchInput.focus();
+  });
+
+  document.getElementById('sdPhoneBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (searchState.currentEntry) speakWord(DICT[searchState.currentEntry.wid][0]);
+  });
+  document.getElementById('sdSpellBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (searchState.currentEntry) openSpellMode(searchState.currentEntry.wid);
+  });
+  document.getElementById('sdStarBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!searchState.currentEntry) return;
+    const word = DICT[searchState.currentEntry.wid][0];
+    if (state.star[word]) {
+      delete state.star[word];
+      removeFromStarOrder(word);
+      showToast('已取消加入生词本');
+    } else {
+      state.star[word] = 1;
+      addToStarOrder(word);
+      showToast('已加入「⭐ 生词本」');
+    }
+    searchState.modified = true;
     persist();
+    updateCountsOnly();
+    updateSearchDetailStatusUI();
+  });
+  document.getElementById('sdToggleKnownBtn').addEventListener('click', () => {
+    if (!searchState.currentEntry) return;
+    const word = DICT[searchState.currentEntry.wid][0];
+    if (state.known[word]) {
+      delete state.known[word];
+      showToast('已移出「已斩」');
+    } else {
+      state.known[word] = 1;
+      showToast('已标记「' + word + '」为已斩');
+    }
+    searchState.modified = true;
+    persist();
+    updateCountsOnly();
+    updateSearchDetailStatusUI();
+  });
+  document.getElementById('sdJumpLevelBtn').addEventListener('click', () => {
+    if (!searchState.currentEntry) return;
+    const entry = searchState.currentEntry;
+    const word = DICT[entry.wid][0];
+    const targetGroup = 'g' + (entry.level - 1);
+    searchState.modified = false;
+    searchState.open = false;
+    searchState.mode = 'list';
+    searchState.currentEntry = null;
+    const overlay = document.getElementById('searchModal');
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+
+    state.view = 'card';
+    state.group = targetGroup;
+    state.filter = state.known[word] ? 'all' : 'todo';
+    state.cursors[getCursorKey()] = word;
+    persist();
+    buildGroupSelect();
+    rebuildDeck(false);
+    const foundIdx = activeDeck.findIndex(e => DICT[e.item[0]][0] === word);
+    if (foundIdx >= 0) state.idx = foundIdx;
+    render();
+    showToast('已定位到第 ' + entry.level + ' 关 · ' + word);
   });
 
   // Detail page top-right star toggle (click to add/remove from star book)
@@ -3560,7 +4289,7 @@ const DATA = {
     touchY = e.changedTouches[0].clientY;
   }, { passive: true });
   stageEl.addEventListener('touchend', e => {
-    if (activeDeck.length === 0 || spellState.open) return;
+    if (activeDeck.length === 0 || spellState.open || searchState.open) return;
     const dx = e.changedTouches[0].clientX - touchX;
     const dy = e.changedTouches[0].clientY - touchY;
     if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
@@ -3579,12 +4308,7 @@ const DATA = {
     }
   }, { passive: true });
 
-  // List search & mask
-  document.getElementById('searchInput').addEventListener('input', e => {
-    state.search = e.target.value;
-    rebuildDeck(false);
-    renderList();
-  });
+  // List mask toggle
   document.getElementById('listMaskBtn').addEventListener('click', e => {
     state.listMasked = !state.listMasked;
     e.currentTarget.classList.toggle('active', state.listMasked);
@@ -3918,6 +4642,19 @@ const DATA = {
       if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); spellTypeChar(e.key); return; }
       return;
     }
+    if (searchState.open) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (searchState.mode === 'detail') backToSearchList();
+        else closeBookSearch();
+      }
+      return;
+    }
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      openBookSearch();
+      return;
+    }
     if (state.view !== 'card' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if ((e.key === 'f' || e.key === 'F') && state.phase === 'detail' && activeDeck.length > 0) {
       e.preventDefault();
@@ -3951,6 +4688,12 @@ const DATA = {
     } else if (e.key === 'r' || e.key === 'R') {
       if (activeDeck[state.idx]) speakWord(DICT[activeDeck[state.idx].item[0]][0]);
     }
+  });
+
+  // Keep theme synced when toggled on Home page
+  window.addEventListener('pageshow', applyTheme);
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'cet4_home_theme' || e.key === STORE_KEY) applyTheme();
   });
 
   // Init

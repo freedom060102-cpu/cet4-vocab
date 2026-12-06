@@ -309,15 +309,17 @@
 
 <script>
 (function() {
-  // Sync theme with word/phrase apps
+  // Sync theme with word/phrase apps (Home page is the sole theme toggle)
   function getTheme() {
+    const home = localStorage.getItem('cet4_home_theme');
+    if (home === 'dark' || home === 'light') return home;
     try {
       const w = JSON.parse(localStorage.getItem('cet4_recite_v1') || '{}');
-      if (w.theme) return w.theme;
+      if (w.theme === 'dark' || w.theme === 'light') return w.theme;
       const p = JSON.parse(localStorage.getItem('cet4_phrases_v1') || '{}');
-      if (p.theme) return p.theme;
+      if (p.theme === 'dark' || p.theme === 'light') return p.theme;
     } catch {}
-    return localStorage.getItem('cet4_home_theme') || 'light';
+    return 'light';
   }
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
@@ -325,6 +327,7 @@
   }
   let theme = getTheme();
   applyTheme(theme);
+  try { localStorage.setItem('cet4_home_theme', theme); } catch {}
 
   document.getElementById('themeBtn').addEventListener('click', () => {
     theme = theme === 'dark' ? 'light' : 'dark';
@@ -361,7 +364,11 @@
     } catch {}
   }
   loadProgress();
-  window.addEventListener('pageshow', loadProgress);
+  window.addEventListener('pageshow', () => {
+    theme = getTheme();
+    applyTheme(theme);
+    loadProgress();
+  });
 
   // Android PWA install prompt
   let deferredPrompt = null;
