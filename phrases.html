@@ -2287,12 +2287,11 @@
       <button class="icon-btn" id="closeSettingsBtn">✕</button>
     </div>
     <div class="setting-row">
-      <span>切换新词组时自动美式发音</span>
+      <div>
+        <div>自动播放词组发音（美式）</div>
+        <div class="small-note">首次进入背诵页、切换新词组与进入详情页时自动发音</div>
+      </div>
       <input type="checkbox" class="toggle-chk" id="autoSpeakChk">
-    </div>
-    <div class="setting-row">
-      <span>进入详情页时自动美式发音</span>
-      <input type="checkbox" class="toggle-chk" id="detailAutoSpeakChk">
     </div>
     <div class="setting-row">
       <span>点「认识」后直接跳下一条（跳过详情确认）</span>
@@ -2380,8 +2379,7 @@ const DATA = {
       } catch {}
       return saved.theme || 'light';
     })(),
-    autoSpeak: !!saved.autoSpeak,
-    detailAutoSpeak: saved.detailAutoSpeak !== undefined ? !!saved.detailAutoSpeak : true,
+    autoSpeak: saved.autoSpeak !== undefined ? !!saved.autoSpeak : (saved.detailAutoSpeak !== undefined ? !!saved.detailAutoSpeak : true),
     alwaysShow: !!saved.alwaysShow,
     fastNext: !!saved.fastNext,
     shuffle: !!saved.shuffle,
@@ -2401,7 +2399,7 @@ const DATA = {
         filter: state.filter,
         theme: state.theme,
         autoSpeak: state.autoSpeak,
-        detailAutoSpeak: state.detailAutoSpeak,
+        detailAutoSpeak: state.autoSpeak,
         alwaysShow: state.alwaysShow,
         fastNext: state.fastNext,
         shuffle: state.shuffle,
@@ -3016,8 +3014,36 @@ const DATA = {
 
   // US English audio player: Youdao US voice (type=2) with offline en-US SpeechSynthesis fallback
   let currentAudio = null;
-  function speakWord(word) {
+  let pendingInitialSpeak = null;
+  let initialUnlockBound = false;
+
+  function scheduleInitialSpeakUnlock(word) {
+    pendingInitialSpeak = word;
+    if (initialUnlockBound) return;
+    initialUnlockBound = true;
+    const onFirstGesture = () => {
+      initialUnlockBound = false;
+      const targetWord = pendingInitialSpeak;
+      if (!targetWord || !state.autoSpeak || state.view !== 'card') {
+        pendingInitialSpeak = null;
+        return;
+      }
+      // Defer briefly so if this gesture itself triggers speakWord (e.g. clicking 认识/🔊), we don't double-play
+      setTimeout(() => {
+        if (pendingInitialSpeak === targetWord && state.autoSpeak && state.view === 'card') {
+          pendingInitialSpeak = null;
+          speakWord(targetWord);
+        }
+      }, 40);
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { once: true, capture: true, passive: true });
+    window.addEventListener('keydown', onFirstGesture, { once: true, capture: true });
+  }
+
+  function speakWord(word, opts) {
     if (!word) return;
+    const isAutoInit = !!(opts && opts.isAutoInit);
+    if (!isAutoInit) pendingInitialSpeak = null;
     if (currentAudio) {
       try { currentAudio.pause(); } catch {}
       currentAudio = null;
@@ -3044,15 +3070,37 @@ const DATA = {
         const a = new Audio('https://dict.youdao.com/dictvoice?type=2&audio=' + encodeURIComponent(word));
         currentAudio = a;
         let fellBack = false;
-        a.onerror = () => { if (currentAudio === a && !fellBack) { fellBack = true; useSpeechFallback(); } };
+        a.onerror = () => {
+          if (currentAudio === a && !fellBack) {
+            fellBack = true;
+            useSpeechFallback();
+          }
+        };
         const p = a.play();
         if (p && typeof p.catch === 'function') {
-          p.catch(() => { if (currentAudio === a && !fellBack) { fellBack = true; useSpeechFallback(); } });
+          p.catch((err) => {
+            if (currentAudio !== a || fellBack) return;
+            fellBack = true;
+            if (isAutoInit && err && err.name === 'NotAllowedError') {
+              // Browser blocked cold-start autoplay before first user gesture: unlock cleanly on first touch/key
+              scheduleInitialSpeakUnlock(word);
+              return;
+            }
+            useSpeechFallback();
+          });
         }
         return;
       } catch {}
     }
     useSpeechFallback();
+  }
+
+  function speakCurrentCardIfAuto(isInitialEntry) {
+    if (!state.autoSpeak || state.view !== 'card' || activeDeck.length === 0) return;
+    const entry = activeDeck[state.idx];
+    if (!entry) return;
+    const word = DICT[entry.item[0]][0];
+    if (word) speakWord(word, { isAutoInit: !!isInitialEntry });
   }
 
   function renderControls() {
@@ -3179,6 +3227,7 @@ const DATA = {
             buildGroupSelect();
             rebuildDeck(false);
             render();
+            speakCurrentCardIfAuto(false);
           };
         } else {
           iconEl.textContent = '🏆';
@@ -3286,7 +3335,7 @@ const DATA = {
     state.phase = 'detail';
     state.detailIntent = 'easy';
     renderCard();
-    if (state.detailAutoSpeak) speakWord(word);
+    if (state.autoSpeak) speakWord(word);
   }
 
   function onChooseHard() {
@@ -3303,7 +3352,7 @@ const DATA = {
     state.phase = 'detail';
     state.detailIntent = 'hard';
     renderCard();
-    if (state.detailAutoSpeak) speakWord(word);
+    if (state.autoSpeak) speakWord(word);
   }
 
   function onRegretToHard() {
@@ -3319,7 +3368,7 @@ const DATA = {
     }
     state.detailIntent = 'hard';
     renderCard();
-    if (state.detailAutoSpeak) speakWord(word);
+    if (state.autoSpeak) speakWord(word);
     showToast('已改判为不认识（可点右上角 ★ 加入生词本）');
   }
 
@@ -3439,10 +3488,12 @@ const DATA = {
       state.phase = 'detail';
       state.detailIntent = 'peek';
       render();
+      speakCurrentCardIfAuto(false);
     } else if (activeDeck.length > 0) {
       state.idx = (state.idx - 1 + activeDeck.length) % activeDeck.length;
       resetCardPhase();
       renderCard();
+      speakCurrentCardIfAuto(false);
     }
   }
 
@@ -4043,7 +4094,7 @@ const DATA = {
     updateSearchDetailStatusUI();
     renderExpansions(entry.wid, word, document.getElementById('sdExpansionMount'));
     document.getElementById('searchDetailScroll').scrollTop = 0;
-    if (state.detailAutoSpeak) speakWord(word);
+    if (state.autoSpeak) speakWord(word);
   }
 
 
@@ -4468,6 +4519,7 @@ const DATA = {
     state.idx = 0;
     rebuildDeck(false);
     render();
+    speakCurrentCardIfAuto(false);
   });
 
   document.querySelectorAll('.filters .pill-btn').forEach(btn => {
@@ -4476,6 +4528,7 @@ const DATA = {
       state.idx = 0;
       rebuildDeck(false);
       render();
+      speakCurrentCardIfAuto(false);
     });
   });
 
@@ -4490,6 +4543,7 @@ const DATA = {
       rebuildDeck(true);
     }
     render();
+    if (state.view === 'card') speakCurrentCardIfAuto(false);
   });
 
 // Whole-book search controls
@@ -4577,6 +4631,7 @@ const DATA = {
     const foundIdx = activeDeck.findIndex(e => DICT[e.item[0]][0] === word);
     if (foundIdx >= 0) state.idx = foundIdx;
     render();
+    speakCurrentCardIfAuto(false);
     showToast('已定位到第 ' + entry.level + ' 关 · ' + word);
   });
 
@@ -4681,7 +4736,6 @@ const DATA = {
   const modal = document.getElementById('settingsModal');
   document.getElementById('settingsBtn').addEventListener('click', () => {
     document.getElementById('autoSpeakChk').checked = state.autoSpeak;
-    document.getElementById('detailAutoSpeakChk').checked = state.detailAutoSpeak;
     document.getElementById('fastNextChk').checked = state.fastNext;
     document.getElementById('alwaysShowChk').checked = state.alwaysShow;
     document.getElementById('shuffleChk').checked = state.shuffle;
@@ -4690,8 +4744,11 @@ const DATA = {
   document.getElementById('closeSettingsBtn').addEventListener('click', () => modal.classList.remove('open'));
   modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
 
-  document.getElementById('autoSpeakChk').addEventListener('change', e => { state.autoSpeak = e.target.checked; persist(); });
-  document.getElementById('detailAutoSpeakChk').addEventListener('change', e => { state.detailAutoSpeak = e.target.checked; persist(); });
+  document.getElementById('autoSpeakChk').addEventListener('change', e => {
+    state.autoSpeak = e.target.checked;
+    if (!state.autoSpeak) pendingInitialSpeak = null;
+    persist();
+  });
   document.getElementById('fastNextChk').addEventListener('change', e => { state.fastNext = e.target.checked; persist(); });
   document.getElementById('alwaysShowChk').addEventListener('change', e => {
     state.alwaysShow = e.target.checked;
@@ -4859,7 +4916,7 @@ const DATA = {
       filter: state.filter,
       theme: state.theme,
       autoSpeak: state.autoSpeak,
-      detailAutoSpeak: state.detailAutoSpeak,
+      detailAutoSpeak: state.autoSpeak,
       alwaysShow: state.alwaysShow,
       fastNext: state.fastNext,
       shuffle: state.shuffle,
@@ -5099,6 +5156,7 @@ const DATA = {
         state.phase = 'detail';
         state.detailIntent = 'peek';
         renderCard();
+        speakCurrentCardIfAuto(false);
       } else if (state.detailIntent === 'easy') {
         commitAndAdvance('easy');
       } else if (state.detailIntent === 'hard') {
@@ -5121,8 +5179,11 @@ const DATA = {
     }
   });
 
-  // Keep theme synced when toggled on Home page
-  window.addEventListener('pageshow', applyTheme);
+  // Keep theme synced when toggled on Home page & auto-speak when returning via bfcache
+  window.addEventListener('pageshow', (e) => {
+    applyTheme();
+    if (e.persisted) speakCurrentCardIfAuto(true);
+  });
   window.addEventListener('storage', (e) => {
     if (e.key === 'cet4_home_theme' || e.key === STORE_KEY) applyTheme();
   });
@@ -5132,6 +5193,7 @@ const DATA = {
   buildGroupSelect();
   rebuildDeck(false);
   render();
+  speakCurrentCardIfAuto(true);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
