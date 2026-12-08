@@ -486,7 +486,25 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
   }
+  .exp-headword {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    padding: 1px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.1px;
+    margin-left: 4px;
+    cursor: pointer;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .exp-headword:active { opacity: 0.72; }
   .exp-dot {
     width: 6px;
     height: 6px;
@@ -505,6 +523,8 @@
     background: var(--surface-soft);
     padding: 1px 7px;
     border-radius: 999px;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .exp-list {
     display: flex;
@@ -2298,14 +2318,16 @@
   .stage-banner-left {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     min-width: 0;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  #stageDesc {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--text-muted);
   }
   .stage-pill {
     font-size: 11px;
@@ -2407,6 +2429,19 @@
     background: rgba(96, 165, 250, 0.16);
     color: #60a5fa;
   }
+  #datasetSwitch .seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  #studyTitleSpan {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
   .mode-top-badge {
     font-size: 11px;
     font-weight: 700;
@@ -2415,12 +2450,771 @@
     margin-left: 6px;
     background: var(--primary-soft);
     color: var(--primary);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .mode-top-badge.speed {
     background: var(--amber-soft);
     color: var(--amber);
   }
 
+  /* ==================== COVER AVATAR & PICKER ==================== */
+  .cover-avatar-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    padding: 0;
+    border: 2px solid rgba(255, 255, 255, 0.68);
+    background: rgba(18, 25, 38, 0.42);
+    box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.36);
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .cover-avatar-btn:active {
+    transform: scale(0.93);
+    border-color: rgba(255, 255, 255, 0.92);
+  }
+  .cover-avatar-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+  }
+
+  .avatar-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0 14px;
+  }
+  .avatar-preview-ring {
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    padding: 3px;
+    border: 2.5px solid var(--primary);
+    background: var(--surface-soft);
+    box-shadow: 0 10px 24px -10px rgba(15, 157, 118, 0.45);
+  }
+  .avatar-preview-ring img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+  .avatar-preview-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+  .avatar-section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 4px 0 10px;
+  }
+  .avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .avatar-opt {
+    border: none;
+    background: transparent;
+    padding: 6px 4px;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: var(--text);
+    transition: transform 0.12s ease, background 0.14s ease;
+  }
+  .avatar-opt:active { transform: scale(0.95); }
+  .avatar-opt-circle {
+    position: relative;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    padding: 2px;
+    border: 2.5px solid var(--border);
+    background: var(--surface-soft);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .avatar-opt-circle img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+  .avatar-opt-check {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--surface);
+  }
+  .avatar-opt.active .avatar-opt-circle {
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px -3px rgba(15, 157, 118, 0.4);
+  }
+  .avatar-opt.active .avatar-opt-check { display: inline-flex; }
+  .avatar-opt-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .avatar-opt.active .avatar-opt-label {
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .avatar-upload-btn {
+    width: 100%;
+    border: 1.5px dashed rgba(15, 157, 118, 0.45);
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .avatar-upload-btn:active { transform: scale(0.98); }
+
+  /* ==================== PLAN PAGE (Theme-Adaptive, Swipeable Book Covers) ==================== */
+  .plan-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--bg);
+    color: var(--text);
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .plan-overlay.open { display: flex; }
+  .plan-shell {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: calc(14px + var(--safe-top)) 18px calc(28px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 100%;
+  }
+  .plan-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 4px 2px;
+  }
+  .plan-back-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.12s ease;
+  }
+  .plan-back-btn:active { transform: scale(0.94); }
+  .plan-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: var(--text);
+  }
+
+  .plan-main-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px 18px 0;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .plan-book-track {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 4px 0 6px;
+  }
+  .plan-book-track::-webkit-scrollbar { display: none; }
+
+  .plan-book-item {
+    position: relative;
+    flex: 0 0 calc((100% - 14px) / 2);
+    width: calc((100% - 14px) / 2);
+    aspect-ratio: 3 / 4;
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 0;
+    border: 2px solid transparent;
+    background: var(--surface-soft);
+    cursor: pointer;
+    scroll-snap-align: start;
+    box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.35);
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .plan-book-item:active { transform: scale(0.97); }
+  .plan-book-item.active {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-soft), 0 10px 22px -10px rgba(15, 157, 118, 0.42);
+  }
+  .plan-book-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+  .plan-book-active-pill {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2.5px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+  }
+
+  .plan-add-card {
+    flex: 0 0 calc((100% - 14px) / 2);
+    width: calc((100% - 14px) / 2);
+    aspect-ratio: 3 / 4;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text-muted);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: transform 0.14s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .plan-add-card:active {
+    transform: scale(0.97);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .plan-swipe-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    margin-top: 4px;
+    padding-right: 2px;
+  }
+
+  .plan-star-row {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    padding: 14px 2px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .plan-star-row:active { opacity: 0.78; }
+  .plan-star-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .plan-star-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .plan-due-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+
+  .plan-progress-wrap {
+    padding: 4px 2px 18px;
+  }
+  .plan-progress-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    overflow: hidden;
+  }
+  .plan-progress-fill {
+    height: 100%;
+    min-width: 10px;
+    width: 0%;
+    border-radius: 999px;
+    background: #f59e0b;
+    transition: width 0.28s ease;
+  }
+  .plan-progress-nums {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+
+  .plan-card-footer {
+    border-top: 1px solid var(--border);
+    margin: 0 -18px;
+    padding: 15px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .plan-footer-left {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .plan-footer-action {
+    border: none;
+    background: transparent;
+    color: #f59e0b;
+    font-size: 15.5px;
+    font-weight: 700;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+  .plan-footer-action:active { opacity: 0.72; }
+
+  .book-mode-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 10px 12px 11px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .book-mode-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--surface-soft);
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .book-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .book-mode-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.12);
+  }
+  .book-mode-btn[data-mode="speed"].active { color: var(--amber); }
+  .book-mode-hint {
+    font-size: 11px;
+    color: var(--text-sub);
+    line-height: 1.45;
+    padding: 0 3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .book-mode-iso {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  /* Oval Light/Dark Pill Switch & Install Row in Settings */
+  .theme-pill-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 2px;
+  }
+  .theme-pill-half {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 54px;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+  }
+  .theme-pill-half:active { transform: scale(0.95); }
+  .theme-pill-half.active[data-theme-opt="light"] {
+    background: #ffffff;
+    color: #d97706;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  }
+  .theme-pill-half.active[data-theme-opt="dark"] {
+    background: #1e293b;
+    color: #f8fafc;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  .settings-install-btn {
+    border: none;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .settings-install-btn:active { transform: scale(0.95); }
+  .settings-install-btn.installed {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  /* ==================== DAILY PLAN WHEEL MODAL ==================== */
+  .plan-browse-row {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 14px 2px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .plan-browse-row:active { opacity: 0.72; }
+  .plan-browse-label {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f59e0b;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .plan-target-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 62;
+    background: rgba(0, 0, 0, 0.56);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .plan-target-backdrop.open { display: flex; }
+  .plan-target-sheet {
+    width: 100%;
+    max-width: 520px;
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 26px 26px 0 0;
+    border-top: 1px solid var(--border);
+    padding: 20px 20px calc(24px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-shadow: 0 -16px 40px -10px rgba(0, 0, 0, 0.35);
+  }
+  .plan-target-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+  }
+  .plan-target-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .plan-target-close {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text-sub);
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .plan-target-close:active { transform: translateY(-50%) scale(0.92); }
+
+  .plan-target-outer {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 12px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .plan-wheel-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    transition: opacity 0.18s ease;
+  }
+  .plan-wheel-card.dimmed { opacity: 0.45; }
+  .plan-wheel-heading {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .plan-wheel-viewport {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    overflow: hidden;
+  }
+  .plan-wheel-highlight {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 88px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .plan-wheel-list {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 88px 0;
+  }
+  .plan-wheel-list::-webkit-scrollbar { display: none; }
+  .plan-wheel-item {
+    height: 44px;
+    scroll-snap-align: center;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    line-height: 44px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--text-muted);
+    font-weight: 600;
+    transition: transform 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+  }
+  .plan-wheel-item .pw-num { font-size: 19px; font-weight: 800; }
+  .plan-wheel-item .pw-unit { font-size: 13px; font-weight: 600; }
+  .plan-wheel-item.dist-0 {
+    color: #f59e0b;
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  .plan-wheel-item.dist-1 {
+    color: var(--text-sub);
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  .plan-wheel-item.dist-2 {
+    color: var(--text-muted);
+    opacity: 0.42;
+    transform: scale(0.76);
+  }
+  .plan-wheel-item.dist-far {
+    color: var(--text-muted);
+    opacity: 0.22;
+    transform: scale(0.68);
+  }
+  .plan-finish-date {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .plan-free-row {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    padding: 8px 6px 4px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .plan-free-row.show { display: inline-flex; }
+  .plan-free-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #f59e0b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+  }
+  .plan-free-row.selected .plan-free-radio {
+    background: #f59e0b;
+    box-shadow: inset 0 0 0 3px var(--surface);
+  }
+  .plan-confirm-btn {
+    width: 100%;
+    height: 50px;
+    border: none;
+    border-radius: 999px;
+    background: #f59e0b;
+    color: #ffffff;
+    font-size: 16.5px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px -6px rgba(245, 158, 11, 0.55);
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .plan-confirm-btn:active { transform: scale(0.98); opacity: 0.92; }
+  .clear-cta-secondary {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sub);
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .clear-cta-secondary:active { transform: scale(0.96); }
+  .list-load-more {
+    width: 100%;
+    margin: 10px 0 6px;
+    padding: 11px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--primary);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.12s ease;
+  }
+  .list-load-more:active { transform: scale(0.98); }
 </style>
 </head>
 <body>
@@ -2430,7 +3224,9 @@
   <div class="cover-inner">
     <div class="cover-top">
       <div class="cover-top-left">
-        <a class="cover-glass-btn" href="./index.html" title="返回词书选择" aria-label="返回词书选择">←</a>
+        <button class="cover-avatar-btn" id="coverAvatarBtn" type="button" title="更换头像" aria-label="更换头像">
+          <img id="coverAvatarImg" src="./avatar-ox.jpg" alt="用户头像">
+        </button>
         <div class="cover-book-pill">
           <div class="cover-book-title">四级高频单词</div>
           <div class="cover-book-sub">
@@ -2486,12 +3282,12 @@
       </div>
 
       <div class="cover-dock">
-        <button class="cover-dock-btn" id="coverListBtn" type="button" title="词表与关卡">
+        <button class="cover-dock-btn" id="coverBookBtn" type="button" title="学习计划与词书">
           <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M22 10l-10-5L2 10l10 5 10-5z"></path>
             <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"></path>
           </svg>
-          <span>词表</span>
+          <span>计划</span>
         </button>
 
         <button class="cover-dock-btn" id="coverStarBtn" type="button" title="生词本">
@@ -2524,7 +3320,7 @@
       <button class="icon-btn" id="backCoverBtn" type="button" title="返回词书封面">←</button>
       <div class="seg-switch" id="datasetSwitch">
         <button class="seg-btn active" data-ds="full" style="cursor:default">
-          <span>四级全卷 (2491词)</span>
+          <span id="studyTitleSpan">四级全卷 (2491词)</span>
           <span class="mode-top-badge" id="topModeBadge">学习</span>
         </button>
       </div>
@@ -2538,13 +3334,6 @@
       <button class="icon-btn" id="settingsBtn" title="设置与进度">⚙️</button>
     </div>
 
-    <div class="filters" id="filterRow">
-      <select class="pill-select" id="groupSelect" aria-label="分组范围"></select>
-      <button class="pill-btn active" data-st="todo">待背</button>
-      <button class="pill-btn" data-st="star">⭐ 生词本 <span id="starCnt">0</span></button>
-      <button class="pill-btn" data-st="known">✅ 已斩 <span id="knownCnt">0</span></button>
-      <button class="pill-btn" data-st="all">全部</button>
-    </div>
   </div>
 
   <!-- Stage Banner (Learn 10-word micro-group OR Review session bar) -->
@@ -2615,7 +3404,8 @@
         <div class="clear-icon" id="clearIcon">🎉</div>
         <div class="clear-title" id="clearTitle">本关已全部斩完</div>
         <div class="clear-sub" id="clearSub"></div>
-        <button class="clear-cta" id="clearCtaBtn" style="display:none">进入下一关 →</button>
+        <button class="clear-cta" id="clearCtaBtn" style="display:none">继续学习 →</button>
+        <button class="clear-cta-secondary" id="clearBackBtn" type="button" style="display:none">返回首桌面</button>
       </div>
 
       <!-- Phase 2: Detail View -->
@@ -2765,7 +3555,7 @@
       </div>
       <div class="search-detail-footer">
         <button class="sd-foot-btn" id="sdToggleKnownBtn" type="button">✅ 标记已斩</button>
-        <button class="sd-foot-btn primary" id="sdJumpLevelBtn" type="button">定位到所在关卡</button>
+        <button class="sd-foot-btn primary" id="sdJumpLevelBtn" type="button">定位到背诵卡片</button>
       </div>
     </div>
   </div>
@@ -2855,22 +3645,31 @@
     </div>
     <div class="setting-row">
       <div>
+        <div>外观主题（明暗切换）</div>
+        <div class="small-note">控制「计划」页、背诵页与弹窗的明暗背景</div>
+      </div>
+      <div class="theme-pill-switch" id="themePillSwitch" role="group" aria-label="明暗主题切换">
+        <button class="theme-pill-half" type="button" data-theme-opt="light">☀️ 明</button>
+        <button class="theme-pill-half" type="button" data-theme-opt="dark">🌙 暗</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div>安装到手机桌面</div>
+        <div class="small-note" id="settingsSwStatus">全屏秒开 · 正在准备离线缓存…</div>
+      </div>
+      <button class="settings-install-btn" id="settingsInstallBtn" type="button">安装应用</button>
+    </div>
+    <div class="setting-row">
+      <div>
         <div>自动播放单词发音（美式）</div>
         <div class="small-note">进入背诵页、切换新单词与进入详情页时自动发音（中译英回想时不剧透）</div>
       </div>
       <input type="checkbox" class="toggle-chk" id="autoSpeakChk">
     </div>
     <div class="setting-row">
-      <span>点「认识」后直接跳下一词（跳过详情确认）</span>
-      <input type="checkbox" class="toggle-chk" id="fastNextChk">
-    </div>
-    <div class="setting-row">
       <span>默认直接展开详情页（仅非两关模式生效）</span>
       <input type="checkbox" class="toggle-chk" id="alwaysShowChk">
-    </div>
-    <div class="setting-row">
-      <span>随机乱序抽查当前组</span>
-      <input type="checkbox" class="toggle-chk" id="shuffleChk">
     </div>
     <div class="setting-row">
       <span>音标与发音标准</span>
@@ -2908,6 +3707,122 @@
       <button class="pill-btn" id="exportBtn" style="flex:1; padding:9px;">📝 仅导出纯生词(.txt)</button>
       <button class="pill-btn" id="resetBtn" style="flex:1; padding:9px; color:var(--red);">🗑️ 清空当前模式记录</button>
     </div>
+  </div>
+</div>
+
+<!-- Plan & Book Carousel Fullscreen View -->
+<div class="plan-overlay" id="bookModal" aria-hidden="true">
+  <div class="plan-shell" role="dialog" aria-modal="true" aria-labelledby="planPageTitle">
+    <header class="plan-header">
+      <button class="plan-back-btn" id="closeBookModalBtn" type="button" title="返回首桌面" aria-label="返回首桌面">←</button>
+      <h2 class="plan-title" id="planPageTitle">计划</h2>
+    </header>
+
+    <section class="plan-main-card">
+      <div class="plan-book-track" id="planBookTrack" aria-label="已添加词书列表"></div>
+      <div class="plan-swipe-hint">← 左右滑动查看词书与添加按钮 →</div>
+
+      <button class="plan-browse-row" id="bookBrowseListBtn" type="button">
+        <span class="plan-browse-label">浏览词表</span>
+        <span class="plan-due-pill" id="planDueBadge">待复习 0</span>
+      </button>
+
+      <div class="plan-progress-wrap">
+        <div class="plan-progress-track">
+          <div class="plan-progress-fill" id="planProgressFill"></div>
+        </div>
+        <div class="plan-progress-nums">
+          <span id="planLearnedCnt">已学习 0</span>
+          <span id="planTotalCnt">总词数 0</span>
+        </div>
+      </div>
+
+      <div class="plan-card-footer">
+        <span class="plan-footer-left" id="planModeFooterLabel">每日自由学</span>
+        <button class="plan-footer-action" id="openPlanTargetBtn" type="button">制定计划</button>
+      </div>
+    </section>
+
+    <section class="book-mode-card" aria-label="背词模式切换">
+      <div class="book-mode-seg" id="bookModeSwitch">
+        <button class="book-mode-btn active" data-mode="learn" type="button">📖 学习模式</button>
+        <button class="book-mode-btn" data-mode="speed" type="button">⚡ 速刷模式</button>
+      </div>
+      <div class="book-mode-hint">
+        <span id="bookModeHintText">10 词小组两关精学（英译中 → 中译英）+ 动态多轮复习</span>
+        <span class="book-mode-iso">双模式进度独立</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+
+<!-- Daily Learning Plan Wheel Modal (制定学习计划 / 调整学习计划) -->
+<div class="plan-target-backdrop" id="planTargetModal" aria-hidden="true">
+  <div class="plan-target-sheet" role="dialog" aria-modal="true" aria-labelledby="planTargetTitle">
+    <div class="plan-target-head">
+      <h3 class="plan-target-title" id="planTargetTitle">制定学习计划</h3>
+      <button class="plan-target-close" id="closePlanTargetBtn" type="button" aria-label="关闭">✕</button>
+    </div>
+
+    <div class="plan-target-outer">
+      <div class="plan-wheel-card" id="planWheelCard">
+        <div class="plan-wheel-heading">每日新学</div>
+        <div class="plan-wheel-viewport">
+          <div class="plan-wheel-highlight" aria-hidden="true"></div>
+          <div class="plan-wheel-list" id="planWheelList" role="listbox" aria-label="每日新学数量"></div>
+        </div>
+        <div class="plan-finish-date" id="planFinishDate">--年--月--日 学完</div>
+      </div>
+
+      <button class="plan-free-row" id="planFreeToggleBtn" type="button" aria-pressed="false">
+        <span class="plan-free-radio" aria-hidden="true"></span>
+        <span>不设计划，我要自由学</span>
+      </button>
+    </div>
+
+    <button class="plan-confirm-btn" id="confirmPlanTargetBtn" type="button">确认</button>
+  </div>
+</div>
+
+<!-- Avatar Picker Modal -->
+<div class="modal-backdrop" id="avatarModal" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="avatarModalTitle">
+    <div class="row-between" style="margin-bottom:10px">
+      <h3 id="avatarModalTitle" style="margin:0">更换头像</h3>
+      <button class="icon-btn" id="closeAvatarBtn" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="avatar-preview-wrap">
+      <div class="avatar-preview-ring">
+        <img id="avatarPreviewImg" src="./avatar-ox.jpg" alt="当前头像预览">
+      </div>
+      <div class="avatar-preview-name" id="avatarPreviewName">卡通小牛</div>
+    </div>
+    <div class="avatar-section-label">内置卡通头像</div>
+    <div class="avatar-grid" id="avatarGrid">
+      <button class="avatar-opt" type="button" data-avatar="ox">
+        <span class="avatar-opt-circle"><img src="./avatar-ox.jpg" alt="小牛"><span class="avatar-opt-check">✓</span></span>
+        <span class="avatar-opt-label">小牛</span>
+      </button>
+      <button class="avatar-opt" type="button" data-avatar="elephant">
+        <span class="avatar-opt-circle"><img src="./avatar-elephant.jpg" alt="小象"><span class="avatar-opt-check">✓</span></span>
+        <span class="avatar-opt-label">小象</span>
+      </button>
+      <button class="avatar-opt" type="button" data-avatar="bird">
+        <span class="avatar-opt-circle"><img src="./avatar-bird.jpg" alt="小鸟"><span class="avatar-opt-check">✓</span></span>
+        <span class="avatar-opt-label">小鸟</span>
+      </button>
+      <button class="avatar-opt" type="button" data-avatar="dog">
+        <span class="avatar-opt-circle"><img src="./avatar-dog.jpg" alt="小狗"><span class="avatar-opt-check">✓</span></span>
+        <span class="avatar-opt-label">小狗</span>
+      </button>
+    </div>
+    <button class="avatar-upload-btn" id="avatarUploadBtn" type="button">
+      <span>📷 从相册导入自定义头像</span>
+    </button>
+    <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
+    <div class="small-note" style="text-align:center;margin-top:8px;">支持 JPG / PNG / WebP，导入后自动居中裁剪为圆形并保存在本地</div>
   </div>
 </div>
 <script>
@@ -3003,8 +3918,26 @@ const DATA = {
   const state = {
     ds: 'full',
     view: saved.view || 'card',
-    group: saved.group || 'g0',
+    group: 'all',
     filter: saved.filter || 'todo',
+    dailyTarget: (function() {
+      try {
+        const raw = localStorage.getItem('cet4_plan_target_words');
+        if (raw !== null) {
+          const n = parseInt(raw, 10);
+          if (n === 0 || (n >= 10 && n <= 200 && n % 10 === 0)) return n;
+        }
+      } catch {}
+      const sn = parseInt(saved.dailyTarget, 10);
+      return (sn >= 10 && sn <= 200 && sn % 10 === 0) ? sn : 0;
+    })(),
+    dailyLearned: (saved.dailyLearned && typeof saved.dailyLearned === 'object' && saved.dailyLearned.date === getTodayStr())
+      ? {
+          date: saved.dailyLearned.date,
+          words: (saved.dailyLearned.words && typeof saved.dailyLearned.words === 'object') ? Object.assign({}, saved.dailyLearned.words) : {},
+          extra: parseInt(saved.dailyLearned.extra, 10) || 0
+        }
+      : { date: getTodayStr(), words: {}, extra: 0 },
     idx: 0,
     phase: saved.alwaysShow ? 'detail' : 'recall', // 'recall' | 'detail'
     detailIntent: saved.alwaysShow ? 'peek' : null, // 'easy' | 'fuzzy' | 'hard' | 'peek' | 's2_yes' | 's2_no' | null
@@ -3018,8 +3951,8 @@ const DATA = {
     })(),
     autoSpeak: saved.autoSpeak !== undefined ? !!saved.autoSpeak : (saved.detailAutoSpeak !== undefined ? !!saved.detailAutoSpeak : true),
     alwaysShow: !!saved.alwaysShow,
-    fastNext: !!saved.fastNext,
-    shuffle: !!saved.shuffle,
+    fastNext: false,
+    shuffle: false,
     accent: '2',
     known: (saved.known && typeof saved.known === 'object') ? Object.assign({}, saved.known) : {},
     star: (saved.star && typeof saved.star === 'object') ? Object.assign({}, saved.star) : {},
@@ -3052,8 +3985,11 @@ const DATA = {
         cursors: state.cursors,
         srs: state.srs,
         checkins: state.checkins,
-        learnBatch: state.learnBatch
+        learnBatch: state.learnBatch,
+        dailyTarget: state.dailyTarget,
+        dailyLearned: state.dailyLearned
       }));
+      localStorage.setItem('cet4_plan_target_words', String(state.dailyTarget || 0));
     } catch {}
   }
 
@@ -3268,8 +4204,62 @@ const DATA = {
     return '<span class="srs-meta-pill">' + diff + '天后复习</span>';
   }
 
+  // ==================== DAILY PLAN TRACKING ENGINE ====================
+  const PLAN_TARGET_KEY = 'cet4_plan_target_words';
+  const PLAN_TARGET_OPTIONS = Array.from({ length: 20 }, (_, i) => (i + 1) * 10); // 10..200
+
+  function ensureDailyBucket() {
+    const today = getTodayStr();
+    if (!state.dailyLearned || state.dailyLearned.date !== today) {
+      state.dailyLearned = { date: today, words: {}, extra: 0 };
+    }
+    if (!state.dailyLearned.words || typeof state.dailyLearned.words !== 'object') {
+      state.dailyLearned.words = {};
+    }
+    return state.dailyLearned;
+  }
+
+  function getTodayLearnedCount() {
+    const bucket = ensureDailyBucket();
+    let cnt = 0;
+    for (const w of Object.keys(bucket.words)) {
+      if (bucket.words[w] && state.known[w]) cnt++;
+    }
+    return cnt;
+  }
+
+  function getTodayGoalTotal() {
+    if (!state.dailyTarget || state.dailyTarget <= 0) return 0;
+    const bucket = ensureDailyBucket();
+    return state.dailyTarget + (bucket.extra || 0);
+  }
+
+  function isTodayGoalReached() {
+    const goal = getTodayGoalTotal();
+    return goal > 0 && getTodayLearnedCount() >= goal;
+  }
+
+  function recordLearnedToday(word) {
+    if (!word) return;
+    const bucket = ensureDailyBucket();
+    bucket.words[word] = 1;
+  }
+
+  function formatEstimatedFinishDate(dailyCount, remainCount) {
+    if (remainCount <= 0) return '已全部学完 🎉';
+    const perDay = Math.max(10, parseInt(dailyCount, 10) || 10);
+    const daysNeeded = Math.max(1, Math.ceil(remainCount / perDay));
+    const dt = new Date();
+    dt.setDate(dt.getDate() + daysNeeded);
+    return dt.getFullYear() + '年' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日 学完';
+  }
+
   // ==================== LEARN 2-STAGE MICRO-GROUP ENGINE (10 words/batch) ====================
   function ensureLearnBatch() {
+    if (isTodayGoalReached()) {
+      state.learnBatch = null;
+      return null;
+    }
     const slice = getBaseSlice();
     const todoWords = [];
     for (const e of slice) {
@@ -3279,7 +4269,7 @@ const DATA = {
 
     // Validate existing saved batch
     const b = state.learnBatch;
-    if (b && b.group === state.group && Array.isArray(b.words) && b.words.length > 0) {
+    if (b && Array.isArray(b.words) && b.words.length > 0) {
       // Remove any words that were externally marked known (e.g., via search)
       const validSet = new Set(todoWords);
       const remainingWords = b.words.filter(w => validSet.has(w));
@@ -3330,7 +4320,10 @@ const DATA = {
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
     }
-    const batchWords = pool.slice(0, 10);
+    const goal = getTodayGoalTotal();
+    const remToday = goal > 0 ? Math.max(1, goal - getTodayLearnedCount()) : 10;
+    const batchSize = Math.min(10, remToday);
+    const batchWords = pool.slice(0, batchSize);
     state.learnBatch = {
       group: state.group,
       words: batchWords,
@@ -3351,6 +4344,9 @@ const DATA = {
     if (isReviewActive()) {
       const w = reviewQueue[0];
       return w ? (WORD_TO_ENTRY.get(w) || null) : null;
+    }
+    if (sessionMode === 'learn' && state.filter === 'todo' && isTodayGoalReached()) {
+      return null;
     }
     if (isLearnTwoStageActive()) {
       const b = state.learnBatch;
@@ -3382,7 +4378,7 @@ const DATA = {
     dotEl.classList.toggle('speed', APP_MODE === 'speed');
     document.getElementById('coverModeLabel').textContent = MODE_LABEL;
     document.getElementById('coverPeriodLabel').textContent = tod.label;
-    document.getElementById('coverLearnSub').textContent = APP_MODE === 'learn' ? ('学习新' + ITEM_NAME + '（两关）') : ('速刷新' + ITEM_NAME);
+    const coverLearnSubEl = document.getElementById('coverLearnSub');
 
     // Check-in card
     const today = getTodayStr();
@@ -3412,11 +4408,26 @@ const DATA = {
     const remainLearn = Math.max(0, total - knownCnt);
     const dueCnt = getDueReviewWords().length;
 
-    document.getElementById('coverLearnNum').textContent = remainLearn;
+    const todayGoal = getTodayGoalTotal();
+    const todayDone = getTodayLearnedCount();
+    const todayLeft = todayGoal > 0 ? Math.max(0, Math.min(remainLearn, todayGoal - todayDone)) : remainLearn;
+
+    if (todayGoal > 0) {
+      document.getElementById('coverLearnNum').textContent = todayLeft;
+      coverLearnSubEl.textContent = todayDone >= todayGoal
+        ? ('今日已学 ' + todayDone + UNIT + ' · 已达标')
+        : ((APP_MODE === 'learn' ? '今日新学' : '今日速刷') + ' (' + todayDone + '/' + todayGoal + ')');
+    } else {
+      document.getElementById('coverLearnNum').textContent = remainLearn;
+      coverLearnSubEl.textContent = APP_MODE === 'learn' ? ('学习新' + ITEM_NAME + '（两关）') : ('速刷新' + ITEM_NAME);
+    }
     document.getElementById('coverReviewNum').textContent = dueCnt;
 
     const learnBadge = document.getElementById('coverLearnBadge');
-    if (APP_MODE === 'learn' && state.learnBatch && state.learnBatch.words && state.learnBatch.words.length > 0) {
+    if (todayGoal > 0 && todayLeft === 0 && remainLearn > 0) {
+      learnBadge.textContent = '今日已完成';
+      learnBadge.style.display = 'inline-block';
+    } else if (APP_MODE === 'learn' && state.learnBatch && state.learnBatch.words && state.learnBatch.words.length > 0) {
       learnBadge.textContent = state.learnBatch.stage === 2 ? '第二关进行中' : '继续本组';
       learnBadge.style.display = 'inline-block';
     } else {
@@ -3463,6 +4474,7 @@ const DATA = {
       render();
       speakCurrentCardIfAuto(false);
     } else {
+      listRenderLimit = 300;
       if (opts.view) state.view = opts.view;
       if (opts.filter) state.filter = opts.filter;
       learnHistoryStack = [];
@@ -3533,47 +4545,7 @@ const DATA = {
   }
 
   function buildGroupSelect() {
-    const sel = document.getElementById('groupSelect');
-    const total = DATA[state.ds].length;
-    const prevVal = state.group;
-    sel.innerHTML = '';
-
-    const presets = [
-      ['top100', '🔥 冲刺 Top 100'],
-      ['top300', '⚡ 核心 Top 300'],
-      [TOP3_VAL, '🎯 高分 Top ' + TOP3_LIMIT],
-      ['all', '📚 全部 (' + total + UNIT + ')']
-    ];
-    const optGroup1 = document.createElement('optgroup');
-    optGroup1.label = '快捷范围';
-    for (const [val, label] of presets) {
-      const o = document.createElement('option');
-      o.value = val; o.textContent = label;
-      optGroup1.appendChild(o);
-    }
-
-    const optGroup2 = document.createElement('optgroup');
-    optGroup2.label = '按每组 50 ' + UNIT + '闯关';
-    const numGroups = Math.ceil(total / 50);
-    for (let g = 0; g < numGroups; g++) {
-      const s = g * 50 + 1;
-      const e = Math.min((g + 1) * 50, total);
-      let kCnt = 0;
-      for (let i = s - 1; i < e; i++) {
-        const w = DICT[DATA[state.ds][i][0]][0];
-        if (state.known[w]) kCnt++;
-      }
-      const mark = kCnt === (e - s + 1) ? ' ✅' : (kCnt > 0 ? ' (' + kCnt + '/' + (e - s + 1) + ')' : '');
-      const o = document.createElement('option');
-      o.value = 'g' + g;
-      o.textContent = '第 ' + (g + 1) + ' 关 (' + s + '–' + e + ')' + mark;
-      optGroup2.appendChild(o);
-    }
-
-    sel.appendChild(optGroup2);
-    sel.appendChild(optGroup1);
-    if ([...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
-    else { state.group = 'g0'; sel.value = 'g0'; }
+    state.group = 'all';
   }
 
   function findNextIncompleteLevel(curGroupIndex) {
@@ -3606,6 +4578,7 @@ const DATA = {
   let batchMode = false;
   let starOrderDirty = false;
   let selectedStars = new Set();
+  let listRenderLimit = 300;
   let toastTimer = null;
   const DICT_WORD_SET = new Set(DICT.map(d => d[0].toLowerCase()));
   const DICT_CANONICAL = new Map(DICT.map(d => [d[0].toLowerCase(), d[0]]));
@@ -3633,18 +4606,7 @@ const DATA = {
   }
 
   function getBaseSlice() {
-    const raw = DATA[state.ds];
-    const g = state.group;
-    if (g === 'top100') return raw.slice(0, 100).map((x, i) => ({ item: x, rank: i + 1 }));
-    if (g === 'top300') return raw.slice(0, 300).map((x, i) => ({ item: x, rank: i + 1 }));
-    if (g === TOP3_VAL) return raw.slice(0, TOP3_LIMIT).map((x, i) => ({ item: x, rank: i + 1 }));
-    if (g === 'all') return raw.map((x, i) => ({ item: x, rank: i + 1 }));
-    if (g.startsWith('g')) {
-      const n = parseInt(g.slice(1), 10) || 0;
-      const start = n * 50;
-      return raw.slice(start, start + 50).map((x, i) => ({ item: x, rank: start + i + 1 }));
-    }
-    return raw.slice(0, 50).map((x, i) => ({ item: x, rank: i + 1 }));
+    return DATA[state.ds].map((x, i) => ({ item: x, rank: i + 1 }));
   }
 
   function isGlobalFilter() {
@@ -3681,9 +4643,6 @@ const DATA = {
     }
     totalStarInDs = totalStar;
     totalKnownInDs = totalKnown;
-    document.getElementById('starCnt').textContent = totalStar;
-    document.getElementById('knownCnt').textContent = totalKnown;
-
     let filtered;
     if (isGlobalFilter()) {
       baseRangeStats = { total: DATA[state.ds].length, known: totalKnown };
@@ -4003,7 +4962,7 @@ const DATA = {
     // 2. 派生词 (单词版 · 展示全部)
     if (exp.d && exp.d.length) {
       html += '<div class="exp-section">' +
-        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot blue"></span>派生词</span><span class="exp-count">共 ' + exp.d.length + ' 词</span></div>' +
+        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot blue"></span>派生词<span class="exp-headword" data-speak="' + esc(word) + '">' + esc(word) + '</span></span><span class="exp-count">共 ' + exp.d.length + ' 词</span></div>' +
         '<div class="exp-list">' +
         exp.d.map(([pos, en, cn]) =>
           '<div class="exp-row-col">' +
@@ -4049,14 +5008,14 @@ const DATA = {
         ).join('');
       }
       html += '<div class="exp-section">' +
-        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot slate"></span>' + (IS_PHRASE ? '近义词组辨析' : '近义词辨析') + '</span></div>' +
+        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot slate"></span>' + (IS_PHRASE ? '近义词组辨析' : '近义词辨析') + '<span class="exp-headword" data-speak="' + esc(word) + '">' + esc(word) + '</span></span></div>' +
         body + '</div>';
     }
 
     // 4. 形近词对比
     if (exp.c && exp.c.length) {
       html += '<div class="exp-section">' +
-        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot amber"></span>' + (IS_PHRASE ? '形近易混词组对比' : '形近词对比') + '</span><span class="exp-count">' + exp.c.length + '</span></div>' +
+        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot amber"></span>' + (IS_PHRASE ? '形近易混词组对比' : '形近词对比') + '<span class="exp-headword" data-speak="' + esc(word) + '">' + esc(word) + '</span></span><span class="exp-count">' + exp.c.length + '</span></div>' +
         '<div class="conf-list">' +
         exp.c.map(([cw, cn]) =>
           '<div class="conf-item" data-speak="' + esc(cw) + '">' +
@@ -4193,18 +5152,18 @@ const DATA = {
 
     if (isLearnTwoStageActive() && state.learnBatch && state.learnBatch.words.length > 0) {
       const b = state.learnBatch;
-      const totalGroupsInLevel = Math.max(1, Math.ceil(baseRangeStats.total / 10));
-      const curMicroIdx = Math.min(totalGroupsInLevel, Math.floor(baseRangeStats.known / 10) + 1);
       banner.classList.add('show');
       if (b.stage === 1) {
         pill.className = 'stage-pill';
         pill.textContent = '第一关 · 第' + b.round + '轮';
-        desc.textContent = '小组 ' + curMicroIdx + '/' + totalGroupsInLevel + ' · 本轮剩 ' + b.queue.length + ' ' + UNIT;
       } else {
         pill.className = 'stage-pill stage2';
         pill.textContent = '第二关 · 中译英';
-        desc.textContent = '小组 ' + curMicroIdx + '/' + totalGroupsInLevel + ' · 剩 ' + b.queue.length + ' ' + UNIT;
       }
+      const goalNow = getTodayGoalTotal();
+      desc.textContent = goalNow > 0
+        ? ('今日已学 ' + getTodayLearnedCount() + ' / ' + goalNow + ' ' + UNIT)
+        : ('总计已斩 ' + totalKnownInDs + ' / ' + DATA.full.length + ' ' + UNIT);
       const curW = b.queue[0];
       const s1Set = new Set(b.passedStage1);
       const s2Set = new Set(b.passedStage2);
@@ -4334,28 +5293,35 @@ const DATA = {
       return;
     }
 
-    const filterRow = document.getElementById('filterRow');
-    filterRow.style.display = sessionMode === 'review' ? 'none' : 'flex';
-
-    document.querySelectorAll('.filters .pill-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.st === state.filter);
-    });
     const modeToggleBtn = document.getElementById('modeToggleBtn');
     modeToggleBtn.style.display = sessionMode === 'review' ? 'none' : 'inline-flex';
     modeToggleBtn.textContent = state.view === 'card' ? '📋' : '🃏';
 
-    if (sessionMode === 'review') {
-      const dueTotal = reviewQueue.length;
-      const srsTracked = Object.keys(state.srs).length;
-      document.getElementById('groupSummary').textContent = '已纳入曲线 ' + srsTracked + ' ' + UNIT;
-    } else {
-      const pct = baseRangeStats.total > 0 ? Math.round((baseRangeStats.known / baseRangeStats.total) * 100) : 0;
-      document.getElementById('groupSummary').textContent =
-        (isGlobalFilter() ? '总计已斩 ' : '本关已斩 ') + baseRangeStats.known + '/' + baseRangeStats.total + ' (' + pct + '%)';
+    const titleSpan = document.getElementById('studyTitleSpan');
+    if (titleSpan) {
+      if (sessionMode === 'review') {
+        titleSpan.textContent = '今日复习';
+      } else if (state.filter === 'star') {
+        titleSpan.textContent = '生词本 (' + totalStarInDs + UNIT + ')';
+      } else if (state.filter === 'all') {
+        titleSpan.textContent = '全部词表 (' + DATA.full.length + UNIT + ')';
+      } else {
+        titleSpan.textContent = BOOK_TITLE + (state.dailyTarget > 0 ? (' · 每日' + state.dailyTarget + UNIT) : ' · 自由学');
+      }
     }
 
-    const groupSel = document.getElementById('groupSelect');
-    groupSel.style.opacity = isGlobalFilter() ? '0.6' : '1';
+    if (sessionMode === 'review') {
+      const srsTracked = Object.keys(state.srs).length;
+      document.getElementById('groupSummary').textContent = '已纳入曲线 ' + srsTracked + ' ' + UNIT;
+    } else if (isLearnTwoStageActive() && !isTodayGoalReached()) {
+      document.getElementById('groupSummary').textContent = '';
+    } else if (state.filter === 'todo' && getTodayGoalTotal() > 0) {
+      const pct = baseRangeStats.total > 0 ? Math.round((baseRangeStats.known / baseRangeStats.total) * 100) : 0;
+      document.getElementById('groupSummary').textContent = '总计已斩 ' + baseRangeStats.known + '/' + baseRangeStats.total + ' (' + pct + '%)';
+    } else {
+      const pct = baseRangeStats.total > 0 ? Math.round((baseRangeStats.known / baseRangeStats.total) * 100) : 0;
+      document.getElementById('groupSummary').textContent = '总计已斩 ' + baseRangeStats.known + '/' + baseRangeStats.total + ' (' + pct + '%)';
+    }
 
     const quickEditBtn = document.getElementById('quickEditStarBtn');
     quickEditBtn.style.display = (sessionMode !== 'review' && state.view === 'card' && state.filter === 'star' && totalStarInDs > 0) ? 'inline-block' : 'none';
@@ -4387,21 +5353,27 @@ const DATA = {
     }
     renderStageBanner();
 
-    const entry = getCurrentCardEntry();
+    const reachedDailyGoal = (sessionMode === 'learn' && state.filter === 'todo' && isTodayGoalReached());
+    const entry = reachedDailyGoal ? null : getCurrentCardEntry();
     if (!entry) {
       recallEl.style.display = 'none';
       detailEl.style.display = 'none';
       clearEl.style.display = 'flex';
 
-      document.getElementById('progressText').textContent = '0 / 0 ' + UNIT;
+      const goalNow = getTodayGoalTotal();
+      document.getElementById('progressText').textContent = reachedDailyGoal
+        ? ('今日已学 ' + getTodayLearnedCount() + ' / ' + goalNow + ' ' + UNIT)
+        : ('0 / 0 ' + UNIT);
       document.getElementById('progressFill').style.width = '100%';
 
       const iconEl = document.getElementById('clearIcon');
       const titleEl = document.getElementById('clearTitle');
       const subEl = document.getElementById('clearSub');
       const ctaBtn = document.getElementById('clearCtaBtn');
+      const backBtn = document.getElementById('clearBackBtn');
       ctaBtn.style.display = 'none';
       ctaBtn.onclick = null;
+      if (backBtn) { backBtn.style.display = 'none'; backBtn.onclick = null; }
 
       if (isReviewActive()) {
         const up = getNextUpcomingReviewInfo();
@@ -4425,30 +5397,31 @@ const DATA = {
         titleEl.textContent = '还没有已斩' + ITEM_NAME;
         subEl.textContent = '切换到上方「待背」开始学习吧。';
       } else if (state.filter === 'todo') {
-        const curG = state.group.startsWith('g') ? (parseInt(state.group.slice(1), 10) || 0) : -1;
-        const nextG = curG >= 0 ? findNextIncompleteLevel(curG) : findNextIncompleteLevel(-1);
-        if (nextG >= 0) {
+        if (reachedDailyGoal && activeDeck.length > 0) {
           iconEl.textContent = '🎉';
-          titleEl.textContent = '本关 50 ' + UNIT + '已全部通关！';
-          subEl.textContent = '可以一键进入下一未通关关卡继续学习。';
-          ctaBtn.textContent = '进入第 ' + (nextG + 1) + ' 关 →';
+          titleEl.textContent = '今日新学计划已完成！';
+          subEl.textContent = '今日已学满 ' + getTodayLearnedCount() + ' ' + UNIT + '（目标 ' + getTodayGoalTotal() + ' ' + UNIT + '），干得漂亮！';
+          ctaBtn.textContent = '继续加学 10 ' + UNIT + ' →';
           ctaBtn.style.display = 'inline-block';
           ctaBtn.onclick = () => {
-            state.group = 'g' + nextG;
-            state.idx = 0;
+            const b = ensureDailyBucket();
+            b.extra = (b.extra || 0) + 10;
             state.learnBatch = null;
             persist();
-            buildGroupSelect();
             rebuildDeck(false);
             if (isLearnTwoStageActive()) ensureLearnBatch();
             render();
             speakCurrentCardIfAuto(false);
           };
+          if (backBtn) {
+            backBtn.style.display = 'inline-block';
+            backBtn.onclick = showCover;
+          }
         } else {
           iconEl.textContent = '🏆';
-          titleEl.textContent = '全部关卡已通关！';
-          subEl.textContent = '当前词库所有高频' + ITEM_NAME + '已全部过关，可返回封面去「Review 复习」或查看「⭐ 生词本」。';
-          ctaBtn.textContent = '返回词书封面';
+          titleEl.textContent = '全本词书已学完！';
+          subEl.textContent = '当前词库所有高频' + ITEM_NAME + '已全部过关，可返回首桌面去「Review 复习」或查看「生词本」。';
+          ctaBtn.textContent = '返回首桌面';
           ctaBtn.style.display = 'inline-block';
           ctaBtn.onclick = showCover;
         }
@@ -4478,6 +5451,13 @@ const DATA = {
         '本组已过关 ' + doneInBatch + ' / ' + batchTotal + ' ' + UNIT;
       const pct = batchTotal > 0 ? Math.min(100, ((doneInBatch + (b.stage === 2 ? 0.5 : 0.15)) / batchTotal) * 100) : 0;
       document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
+    } else if (state.filter === 'todo' && getTodayGoalTotal() > 0) {
+      state.cursors[getCursorKey()] = word;
+      persist();
+      const tDone = getTodayLearnedCount();
+      const tGoal = getTodayGoalTotal();
+      document.getElementById('progressText').textContent = '今日进度 ' + tDone + ' / ' + tGoal + ' ' + UNIT;
+      document.getElementById('progressFill').style.width = Math.min(100, (tDone / tGoal) * 100).toFixed(1) + '%';
     } else {
       state.cursors[getCursorKey()] = word;
       persist();
@@ -4829,6 +5809,7 @@ const DATA = {
         let tomorrowCnt = 0;
         for (const w of b.words) {
           state.known[w] = 1;
+          recordLearnedToday(w);
           if (b.firstHard[w]) {
             scheduleInitialSrs(w, 'hard');
             tomorrowCnt++;
@@ -4845,21 +5826,10 @@ const DATA = {
         rebuildDeck(false);
         updateCountsOnly();
 
-        // Check if current 50-word level is completely cleared
-        if (activeDeck.length === 0 && /^g\d+$/.test(state.group)) {
-          const curG = parseInt(state.group.slice(1), 10) || 0;
-          const nextG = findNextIncompleteLevel(curG);
-          if (nextG >= 0) {
-            state.group = 'g' + nextG;
-            state.idx = 0;
-            persist();
-            buildGroupSelect();
-            rebuildDeck(false);
-            ensureLearnBatch();
-            toastMsg = '🎉 第 ' + (curG + 1) + ' 关 50 ' + UNIT + '全部通关！已进入第 ' + (nextG + 1) + ' 关';
-          } else {
-            toastMsg = '🏆 本组 ' + finishedCount + ' ' + UNIT + '通关，全词库已完成！';
-          }
+        if (isTodayGoalReached()) {
+          toastMsg = '🎉 今日新学计划已完成（' + getTodayLearnedCount() + '/' + getTodayGoalTotal() + ' ' + UNIT + '）！';
+        } else if (activeDeck.length === 0) {
+          toastMsg = '🏆 本组 ' + finishedCount + ' ' + UNIT + '通关，全词库已完成！';
         } else {
           ensureLearnBatch();
           toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '两关全过！' + (tomorrowCnt > 0 ? ('其中 ' + tomorrowCnt + ' ' + UNIT + '已排入明天复习') : '开始下一小组');
@@ -4909,6 +5879,7 @@ const DATA = {
     if (markType === 'easy') {
       const wasKnownNow = !!state.known[word];
       state.known[word] = 1;
+      if (!wasKnownNow && state.filter === 'todo') recordLearnedToday(word);
       if (speedSessionFailed[word]) {
         scheduleInitialSrs(word, 'hard');
       } else if (speedSessionFuzzy[word]) {
@@ -4932,17 +5903,8 @@ const DATA = {
       }
       persist();
 
-      if (activeDeck.length === 0 && state.filter === 'todo' && /^g\d+$/.test(state.group)) {
-        const curG = parseInt(state.group.slice(1), 10) || 0;
-        const nextG = findNextIncompleteLevel(curG);
-        if (nextG >= 0) {
-          state.group = 'g' + nextG;
-          state.idx = 0;
-          persist();
-          buildGroupSelect();
-          rebuildDeck(false);
-          autoAdvancedMsg = '🎉 第 ' + (curG + 1) + ' 关已通关！已自动进入第 ' + (nextG + 1) + ' 关';
-        }
+      if (state.filter === 'todo' && isTodayGoalReached()) {
+        autoAdvancedMsg = '🎉 今日新学计划已完成（' + getTodayLearnedCount() + '/' + getTodayGoalTotal() + ' ' + UNIT + '）！';
       }
     } else if (markType === 'fuzzy') {
       speedSessionFuzzy[word] = true;
@@ -5063,8 +6025,6 @@ const DATA = {
     }
     totalStarInDs = totalStar;
     totalKnownInDs = totalKnown;
-    document.getElementById('starCnt').textContent = totalStar;
-    document.getElementById('knownCnt').textContent = totalKnown;
     buildGroupSelect();
   }
 
@@ -5235,12 +6195,12 @@ const DATA = {
       } else if (state.filter === 'known') {
         container.innerHTML = '<div class="empty-state">还没有已斩' + ITEM_NAME + ' ✨<br>去「待背」里开始斩词吧 🚀</div>';
       } else {
-        container.innerHTML = '<div class="empty-state">当前筛选条件下没有' + ITEM_NAME + ' ✨<br>可切换上方「全部」或更换关卡</div>';
+        container.innerHTML = '<div class="empty-state">当前列表暂无' + ITEM_NAME + ' ✨<br>可返回首桌面或使用顶部搜索查词</div>';
       }
       return;
     }
 
-    const renderLimit = (isStarFilter || state.filter === 'known') ? activeDeck.length : 300;
+    const renderLimit = (isStarFilter || state.filter === 'known') ? activeDeck.length : Math.min(activeDeck.length, listRenderLimit);
     const frag = document.createDocumentFragment();
     activeDeck.slice(0, renderLimit).forEach((entry, idx) => {
       const [word, phone, meaning] = DICT[entry.item[0]];
@@ -5361,11 +6321,29 @@ const DATA = {
             persist();
             e.currentTarget.classList.toggle('active-known', !!state.known[word]);
             updateCountsOnly();
+            baseRangeStats.known = totalKnownInDs;
+            const pctNow = baseRangeStats.total > 0 ? Math.round((totalKnownInDs / baseRangeStats.total) * 100) : 0;
+            document.getElementById('groupSummary').textContent = '总计已斩 ' + totalKnownInDs + '/' + baseRangeStats.total + ' (' + pctNow + '%)';
+            document.getElementById('progressFill').style.width = (baseRangeStats.total ? (totalKnownInDs / baseRangeStats.total * 100) : 0) + '%';
           });
         }
       }
       frag.appendChild(div);
     });
+    if (renderLimit < activeDeck.length) {
+      const remainMore = activeDeck.length - renderLimit;
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'list-load-more';
+      moreBtn.textContent = '加载更多（还剩 ' + remainMore + ' ' + UNIT + '）';
+      moreBtn.addEventListener('click', () => {
+        const prevScroll = container.scrollTop;
+        listRenderLimit += 300;
+        renderList();
+        container.scrollTop = prevScroll;
+      });
+      frag.appendChild(moreBtn);
+    }
     container.innerHTML = '';
     container.appendChild(frag);
   }
@@ -5448,17 +6426,21 @@ const DATA = {
     if (searchState.modified) {
       searchState.modified = false;
       buildGroupSelect();
-      if (currentScreen === 'cover') { renderCover(); } else if (currentScreen === 'cover') { renderCover(); } else if (currentScreen === 'cover') { renderCover(); } else if (state.view === 'list') {
+      if (bookModalEl.classList.contains('open')) renderBookModal();
+      if (currentScreen === 'cover') {
+        renderCover();
+      } else if (state.view === 'list') {
         rebuildDeck(true);
         render();
       } else {
-        // Keep current card/phase intact when possible; refresh counts & badges
         const prevPhase = state.phase;
         const prevIntent = state.detailIntent;
         const curE = getCurrentCardEntry();
         const curWord = curE ? DICT[curE.item[0]][0] : null;
         rebuildDeck(true);
-        const stillSame = curWord && activeDeck[state.idx] && DICT[activeDeck[state.idx].item[0]][0] === curWord;
+        if (isLearnTwoStageActive()) ensureLearnBatch();
+        const afterE = getCurrentCardEntry();
+        const stillSame = curWord && afterE && DICT[afterE.item[0]][0] === curWord;
         if (stillSame) {
           state.phase = prevPhase;
           state.detailIntent = prevIntent;
@@ -5490,7 +6472,7 @@ const DATA = {
       let html =
         '<div class="search-empty-guide">' +
           '<strong>全书极速查词</strong>' +
-          '输入英文' + ITEM_NAME + '或中文释义，将在整本词书全部 <b>' + total + ' ' + UNIT + '</b> 中即时搜索，不受当前关卡或筛选条件限制。点击结果可查看完整真题例句、发音与拼写。' +
+          '输入英文' + ITEM_NAME + '或中文释义，将在整本词书全部 <b>' + total + ' ' + UNIT + '</b> 中即时搜索。点击结果可查看完整真题例句、发音、拼写与辨析对比。' +
         '</div>';
       if (hist.length > 0) {
         html +=
@@ -5560,7 +6542,7 @@ const DATA = {
       div.className = 'search-item';
       const isStar = !!state.star[m.word];
       const isKnown = !!state.known[m.word];
-      let statusBadges = '<span class="search-lv-tag">第 ' + m.level + ' 关 · #' + m.rank + '</span>';
+      let statusBadges = '<span class="search-lv-tag">考频 #' + m.rank + '</span>';
       if (isKnown) statusBadges += '<span class="status-dot known" style="margin-left:0">已斩</span>';
       if (isStar) {
         const sp = starPosMap.get(m.word);
@@ -5643,12 +6625,12 @@ const DATA = {
 
     document.getElementById('searchListPane').style.display = 'none';
     document.getElementById('searchDetailPane').style.display = 'flex';
-    document.getElementById('searchDetailTitle').textContent = '第 ' + entry.level + ' 关 · 考频 #' + entry.rank;
+    document.getElementById('searchDetailTitle').textContent = '考频 #' + entry.rank;
     document.getElementById('sdWord').textContent = word;
     document.getElementById('sdPhone').textContent = phone || (IS_PHRASE ? '美式朗读' : '/-/');
     document.getElementById('sdMeta').textContent = '考频 #' + entry.rank + ' · ' + freqText;
     document.getElementById('sdMeaning').innerHTML = formatMeaningHtml(meaning);
-    document.getElementById('sdJumpLevelBtn').textContent = '定位到第 ' + entry.level + ' 关';
+    document.getElementById('sdJumpLevelBtn').textContent = '定位到背诵卡片';
     updateSearchDetailStatusUI();
     renderExpansions(entry.wid, word, document.getElementById('sdExpansionMount'));
     document.getElementById('searchDetailScroll').scrollTop = 0;
@@ -5700,14 +6682,6 @@ const DATA = {
     overlay.classList.remove('open');
     overlay.setAttribute('aria-hidden', 'true');
 
-    currentScreen = 'study';
-    sessionMode = 'learn';
-    document.getElementById('coverView').classList.add('hidden');
-    document.getElementById('studyApp').style.display = 'flex';
-    currentScreen = 'study';
-    sessionMode = 'learn';
-    document.getElementById('coverView').classList.add('hidden');
-    document.getElementById('studyApp').style.display = 'flex';
     currentScreen = 'study';
     sessionMode = 'learn';
     document.getElementById('coverView').classList.add('hidden');
@@ -6097,11 +7071,454 @@ const DATA = {
   document.getElementById('coverReviewBtn').addEventListener('click', () => {
     enterStudy('review');
   });
-  document.getElementById('coverListBtn').addEventListener('click', () => {
+
+  // ==================== ACTIVE BOOK, AVATAR & BOOK PICKER ====================
+  const ACTIVE_BOOK_KEY = 'cet4_active_book';
+  const CURRENT_BOOK_KEY = 'words';
+  const AVATAR_KEY = 'cet4_user_avatar';
+  const BOOK_WORDS_TOTAL = 2491;
+  const BOOK_PHRASES_TOTAL = 625;
+  try { localStorage.setItem(ACTIVE_BOOK_KEY, CURRENT_BOOK_KEY); } catch {}
+
+  const AVATAR_PRESETS = {
+    ox: { src: './avatar-ox.jpg', label: '卡通小牛' },
+    elephant: { src: './avatar-elephant.jpg', label: '卡通小象' },
+    bird: { src: './avatar-bird.jpg', label: '卡通小鸟' },
+    dog: { src: './avatar-dog.jpg', label: '卡通小狗' }
+  };
+
+  function getSavedAvatar() {
+    try {
+      const raw = localStorage.getItem(AVATAR_KEY);
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (obj && obj.type === 'custom' && typeof obj.dataUrl === 'string' && obj.dataUrl.startsWith('data:image/')) {
+          return obj;
+        }
+        if (obj && obj.type === 'preset' && AVATAR_PRESETS[obj.id]) {
+          return obj;
+        }
+      }
+    } catch {}
+    return { type: 'preset', id: 'ox' };
+  }
+
+  function renderAvatarUI() {
+    const av = getSavedAvatar();
+    const src = av.type === 'custom' ? av.dataUrl : (AVATAR_PRESETS[av.id] ? AVATAR_PRESETS[av.id].src : AVATAR_PRESETS.ox.src);
+    const label = av.type === 'custom' ? '自定义头像' : (AVATAR_PRESETS[av.id] ? AVATAR_PRESETS[av.id].label : AVATAR_PRESETS.ox.label);
+    const coverImg = document.getElementById('coverAvatarImg');
+    if (coverImg) coverImg.src = src;
+    const prevImg = document.getElementById('avatarPreviewImg');
+    if (prevImg) prevImg.src = src;
+    const prevName = document.getElementById('avatarPreviewName');
+    if (prevName) prevName.textContent = label;
+    document.querySelectorAll('#avatarGrid .avatar-opt').forEach(btn => {
+      btn.classList.toggle('active', av.type === 'preset' && btn.dataset.avatar === av.id);
+    });
+  }
+
+  const avatarModalEl = document.getElementById('avatarModal');
+  function openAvatarModal() {
+    renderAvatarUI();
+    avatarModalEl.classList.add('open');
+    avatarModalEl.setAttribute('aria-hidden', 'false');
+  }
+  function closeAvatarModal() {
+    avatarModalEl.classList.remove('open');
+    avatarModalEl.setAttribute('aria-hidden', 'true');
+  }
+
+  document.getElementById('coverAvatarBtn').addEventListener('click', openAvatarModal);
+  document.getElementById('closeAvatarBtn').addEventListener('click', closeAvatarModal);
+  avatarModalEl.addEventListener('click', (e) => { if (e.target === avatarModalEl) closeAvatarModal(); });
+
+  document.getElementById('avatarGrid').addEventListener('click', (e) => {
+    const btn = e.target.closest('.avatar-opt');
+    if (!btn) return;
+    const id = btn.dataset.avatar;
+    if (!AVATAR_PRESETS[id]) return;
+    try {
+      localStorage.setItem(AVATAR_KEY, JSON.stringify({ type: 'preset', id }));
+    } catch {}
+    renderAvatarUI();
+    showToast('已切换为「' + AVATAR_PRESETS[id].label + '」头像');
+  });
+
+  document.getElementById('avatarUploadBtn').addEventListener('click', () => {
+    document.getElementById('avatarFileInput').click();
+  });
+
+  document.getElementById('avatarFileInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      showToast('请选择图片文件（JPG / PNG / WebP）');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const size = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+          const sx = ((img.naturalWidth || img.width) - minSide) / 2;
+          const sy = ((img.naturalHeight || img.height) - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          localStorage.setItem(AVATAR_KEY, JSON.stringify({ type: 'custom', dataUrl }));
+          renderAvatarUI();
+          showToast('✨ 自定义头像已保存');
+        } catch (err) {
+          showToast('保存头像失败，请尝试更换较小的图片');
+        }
+      };
+      img.onerror = () => showToast('图片读取失败，请重试');
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => showToast('文件读取失败，请重试');
+    reader.readAsDataURL(file);
+  });
+
+  // Plan Page & Swipeable Book Carousel (2 full covers visible + '+' always at far right)
+  const bookModalEl = document.getElementById('bookModal');
+  const PLAN_BOOKS = [
+    {
+      id: 'words',
+      title: '四级高频单词',
+      cover: './cover-words.jpg',
+      total: BOOK_WORDS_TOTAL,
+      totalLabel: '总词数 ',
+      modePrefix: 'cet4_recite_v2_',
+      legacyKey: 'cet4_recite_v1'
+    },
+    {
+      id: 'phrases',
+      title: '四级高频词组',
+      cover: './cover-phrases.jpg',
+      total: BOOK_PHRASES_TOTAL,
+      totalLabel: '总词组 ',
+      modePrefix: 'cet4_phrases_v2_',
+      legacyKey: 'cet4_phrases_v1'
+    }
+  ];
+
+  function readOtherBookData(modeKey, legacyKey) {
+    try {
+      const raw = localStorage.getItem(modeKey);
+      if (raw !== null) return JSON.parse(raw || '{}');
+      const oldRaw = localStorage.getItem(legacyKey);
+      if (oldRaw !== null) return JSON.parse(oldRaw || '{}');
+    } catch {}
+    return {};
+  }
+
+  function countBookDueReviews(data, today) {
+    const srs = data && data.srs;
+    if (!srs || typeof srs !== 'object') return 0;
+    let cnt = 0;
+    for (const k of Object.keys(srs)) {
+      const r = srs[k];
+      if (r && !r.mastered && r.nextReview && r.nextReview <= today) cnt++;
+    }
+    return cnt;
+  }
+
+  function renderPlanBooksTrack() {
+    const track = document.getElementById('planBookTrack');
+    if (!track) return;
+    track.innerHTML = '';
+    for (const book of PLAN_BOOKS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'plan-book-item' + (book.id === CURRENT_BOOK_KEY ? ' active' : '');
+      btn.dataset.book = book.id;
+      btn.title = book.title;
+      btn.setAttribute('aria-label', book.title + (book.id === CURRENT_BOOK_KEY ? '（当前在背）' : ''));
+      btn.innerHTML =
+        '<img src="' + book.cover + '" alt="' + book.title + '">' +
+        (book.id === CURRENT_BOOK_KEY ? '<span class="plan-book-active-pill">在背</span>' : '');
+      btn.addEventListener('click', () => selectBookAndMode(book.id, APP_MODE));
+      track.appendChild(btn);
+    }
+    // '+' Add button is ALWAYS placed at the very end (far right) of all added books
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.id = 'planAddBookBtn';
+    addBtn.className = 'plan-add-card';
+    addBtn.title = '添加新词书';
+    addBtn.setAttribute('aria-label', '添加新词书');
+    addBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">' +
+        '<path d="M12 5v14M5 12h14"></path>' +
+      '</svg>';
+    addBtn.addEventListener('click', () => {
+      showToast('新词书扩充位已就绪，后续添加词书将依次排在左侧 ✨');
+    });
+    track.appendChild(addBtn);
+  }
+
+  function renderBookModal() {
+    renderPlanBooksTrack();
+    document.querySelectorAll('#bookModeSwitch .book-mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === APP_MODE);
+    });
+    document.getElementById('bookModeHintText').textContent = APP_MODE === 'learn'
+      ? '10 词小组两关精学（英译中 → 中译英）+ 动态多轮复习'
+      : '极速刷词过关 + 动态多轮复习（无两关考核）';
+    document.getElementById('planModeFooterLabel').textContent =
+      state.dailyTarget > 0 ? ('每日新学' + state.dailyTarget + UNIT) : '每日自由学';
+
+    const today = getTodayStr();
+    const curBook = PLAN_BOOKS.find(b => b.id === CURRENT_BOOK_KEY) || PLAN_BOOKS[0];
+    const knownCnt = Object.keys(state.known || {}).length;
+    const dueCnt = countBookDueReviews(state, today);
+    const pct = curBook.total > 0 ? Math.min(100, (knownCnt / curBook.total) * 100) : 0;
+
+    document.getElementById('planDueBadge').textContent = '待复习 ' + dueCnt;
+    document.getElementById('planLearnedCnt').textContent = '已学习 ' + knownCnt;
+    document.getElementById('planTotalCnt').textContent = curBook.totalLabel + curBook.total;
+    document.getElementById('planProgressFill').style.width = pct.toFixed(1) + '%';
+  }
+
+  function openBookModal() {
+    renderBookModal();
+    bookModalEl.classList.add('open');
+    bookModalEl.setAttribute('aria-hidden', 'false');
+    const track = document.getElementById('planBookTrack');
+    if (track) track.scrollLeft = 0;
+  }
+  function closeBookModal() {
+    bookModalEl.classList.remove('open');
+    bookModalEl.setAttribute('aria-hidden', 'true');
+  }
+
+  document.getElementById('coverBookBtn').addEventListener('click', openBookModal);
+  document.getElementById('closeBookModalBtn').addEventListener('click', closeBookModal);
+
+  // Daily Target Wheel Picker Modal (制定学习计划 / 调整学习计划)
+  const planTargetModalEl = document.getElementById('planTargetModal');
+  const planWheelListEl = document.getElementById('planWheelList');
+  const planWheelCardEl = document.getElementById('planWheelCard');
+  const planFreeToggleBtn = document.getElementById('planFreeToggleBtn');
+  const planFinishDateEl = document.getElementById('planFinishDate');
+  const WHEEL_ITEM_H = 44;
+  let wheelSelectedVal = 20;
+  let wheelFreeChosen = false;
+  let wheelScrollTimer = null;
+
+  function buildPlanWheelItems() {
+    planWheelListEl.innerHTML = '';
+    for (const n of PLAN_TARGET_OPTIONS) {
+      const div = document.createElement('div');
+      div.className = 'plan-wheel-item';
+      div.dataset.val = String(n);
+      div.setAttribute('role', 'option');
+      div.innerHTML = '<span class="pw-num">' + n + '</span><span class="pw-unit">' + UNIT + '</span>';
+      div.addEventListener('click', () => {
+        wheelFreeChosen = false;
+        syncPlanFreeToggleUI();
+        const idx = PLAN_TARGET_OPTIONS.indexOf(n);
+        if (idx >= 0) {
+          planWheelListEl.scrollTo({ top: idx * WHEEL_ITEM_H, behavior: 'smooth' });
+          wheelSelectedVal = n;
+          updatePlanWheelVisuals();
+        }
+      });
+      planWheelListEl.appendChild(div);
+    }
+  }
+  buildPlanWheelItems();
+
+  function updatePlanWheelVisuals() {
+    const idx = Math.max(0, Math.min(PLAN_TARGET_OPTIONS.length - 1, Math.round(planWheelListEl.scrollTop / WHEEL_ITEM_H)));
+    wheelSelectedVal = PLAN_TARGET_OPTIONS[idx];
+    const items = planWheelListEl.children;
+    for (let i = 0; i < items.length; i++) {
+      const d = Math.abs(i - idx);
+      items[i].className = 'plan-wheel-item ' + (d === 0 ? 'dist-0' : d === 1 ? 'dist-1' : d === 2 ? 'dist-2' : 'dist-far');
+      items[i].setAttribute('aria-selected', d === 0 ? 'true' : 'false');
+    }
+    const curBook = PLAN_BOOKS.find(b => b.id === CURRENT_BOOK_KEY) || PLAN_BOOKS[0];
+    const remain = Math.max(0, curBook.total - Object.keys(state.known || {}).length);
+    planFinishDateEl.textContent = formatEstimatedFinishDate(wheelSelectedVal, remain);
+  }
+
+  function syncPlanFreeToggleUI() {
+    planFreeToggleBtn.classList.toggle('selected', wheelFreeChosen);
+    planFreeToggleBtn.setAttribute('aria-pressed', wheelFreeChosen ? 'true' : 'false');
+    planWheelCardEl.classList.toggle('dimmed', wheelFreeChosen);
+  }
+
+  planWheelListEl.addEventListener('scroll', () => {
+    if (wheelFreeChosen) {
+      wheelFreeChosen = false;
+      syncPlanFreeToggleUI();
+    }
+    updatePlanWheelVisuals();
+    if (wheelScrollTimer) clearTimeout(wheelScrollTimer);
+    wheelScrollTimer = setTimeout(() => {
+      const idx = Math.max(0, Math.min(PLAN_TARGET_OPTIONS.length - 1, Math.round(planWheelListEl.scrollTop / WHEEL_ITEM_H)));
+      planWheelListEl.scrollTo({ top: idx * WHEEL_ITEM_H, behavior: 'smooth' });
+      updatePlanWheelVisuals();
+    }, 90);
+  }, { passive: true });
+
+  function openPlanTargetModal() {
+    const hasFinitePlan = state.dailyTarget > 0;
+    document.getElementById('planTargetTitle').textContent = hasFinitePlan ? '调整学习计划' : '制定学习计划';
+    // Only show "不设计划，我要自由学" when a finite daily target is currently active (Image 4)
+    planFreeToggleBtn.classList.toggle('show', hasFinitePlan);
+    wheelFreeChosen = false;
+    syncPlanFreeToggleUI();
+
+    const initVal = hasFinitePlan ? state.dailyTarget : 10;
+    const initIdx = Math.max(0, PLAN_TARGET_OPTIONS.indexOf(initVal));
+    wheelSelectedVal = PLAN_TARGET_OPTIONS[initIdx];
+
+    planTargetModalEl.classList.add('open');
+    planTargetModalEl.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      planWheelListEl.scrollTop = initIdx * WHEEL_ITEM_H;
+      updatePlanWheelVisuals();
+    });
+  }
+
+  function closePlanTargetModal() {
+    planTargetModalEl.classList.remove('open');
+    planTargetModalEl.setAttribute('aria-hidden', 'true');
+  }
+
+  document.getElementById('openPlanTargetBtn').addEventListener('click', openPlanTargetModal);
+  document.getElementById('closePlanTargetBtn').addEventListener('click', closePlanTargetModal);
+  planTargetModalEl.addEventListener('click', (e) => { if (e.target === planTargetModalEl) closePlanTargetModal(); });
+  planFreeToggleBtn.addEventListener('click', () => {
+    wheelFreeChosen = !wheelFreeChosen;
+    syncPlanFreeToggleUI();
+  });
+
+  document.getElementById('confirmPlanTargetBtn').addEventListener('click', () => {
+    const nextTarget = wheelFreeChosen ? 0 : wheelSelectedVal;
+    state.dailyTarget = nextTarget;
+    ensureDailyBucket().extra = 0;
+    state.learnBatch = null;
+    persist();
+    closePlanTargetModal();
+    renderBookModal();
+    renderCover();
+    showToast(nextTarget > 0 ? ('已设定计划：每日新学' + nextTarget + UNIT) : '已切换为「每日自由学」');
+  });
+
+  document.getElementById('bookModeSwitch').addEventListener('click', (e) => {
+    const btn = e.target.closest('.book-mode-btn');
+    if (!btn || btn.dataset.mode === APP_MODE) return;
+    const nextMode = btn.dataset.mode;
+    try { localStorage.setItem(APP_MODE_KEY, nextMode); } catch {}
+    location.replace('./' + CURRENT_BOOK_KEY + '.html?mode=' + nextMode + '&plan=1');
+  });
+
+  function selectBookAndMode(targetBook, targetMode) {
+    try {
+      localStorage.setItem(ACTIVE_BOOK_KEY, targetBook);
+      localStorage.setItem(APP_MODE_KEY, targetMode);
+    } catch {}
+    if (targetBook === CURRENT_BOOK_KEY && targetMode === APP_MODE) {
+      closeBookModal();
+      return;
+    }
+    location.replace('./' + targetBook + '.html?mode=' + targetMode);
+  }
+
+  document.getElementById('bookBrowseListBtn').addEventListener('click', () => {
+    closeBookModal();
     enterStudy('learn', { view: 'list', filter: 'all' });
   });
+
+  // Sync light/dark theme toggle in Settings modal across all books & modes
+  function setGlobalTheme(nextTheme) {
+    state.theme = nextTheme;
+    try {
+      localStorage.setItem(HOME_THEME_KEY, nextTheme);
+      const keys = [
+        'cet4_recite_v1', 'cet4_phrases_v1',
+        'cet4_recite_v2_learn', 'cet4_recite_v2_speed',
+        'cet4_phrases_v2_learn', 'cet4_phrases_v2_speed'
+      ];
+      for (const key of keys) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const obj = JSON.parse(raw);
+        obj.theme = nextTheme;
+        localStorage.setItem(key, JSON.stringify(obj));
+      }
+    } catch {}
+    persist();
+    applyTheme();
+  }
+
+  function syncThemePillUI() {
+    document.querySelectorAll('#themePillSwitch .theme-pill-half').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.themeOpt === state.theme);
+    });
+  }
+
+  // PWA install button inside Settings modal
+  let deferredInstallPrompt = null;
+  const settingsInstallBtn = document.getElementById('settingsInstallBtn');
+  function isStandaloneApp() {
+    try {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    } catch { return false; }
+  }
+  function updateInstallBtnUI() {
+    if (!settingsInstallBtn) return;
+    if (isStandaloneApp()) {
+      settingsInstallBtn.textContent = '✓ 已安装';
+      settingsInstallBtn.classList.add('installed');
+    } else {
+      settingsInstallBtn.textContent = '安装应用';
+      settingsInstallBtn.classList.remove('installed');
+    }
+  }
+  updateInstallBtnUI();
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallBtnUI();
+  });
+  if (settingsInstallBtn) {
+    settingsInstallBtn.addEventListener('click', async () => {
+      if (isStandaloneApp()) {
+        showToast('当前已安装为桌面独立应用 ✓');
+        return;
+      }
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch {}
+        deferredInstallPrompt = null;
+        updateInstallBtnUI();
+        return;
+      }
+      showToast('请点浏览器菜单 →「添加到主屏幕 / 安装应用」');
+    });
+  }
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (settingsInstallBtn) {
+      settingsInstallBtn.textContent = '✓ 已安装';
+      settingsInstallBtn.classList.add('installed');
+    }
+    showToast('✨ 已安装到手机桌面');
+  });
+
   document.getElementById('coverStarBtn').addEventListener('click', () => {
-    enterStudy('learn', { view: 'card', filter: 'star' });
+    enterStudy('learn', { view: 'list', filter: 'star' });
   });
   document.getElementById('coverSearchBtn').addEventListener('click', openBookSearch);
   document.getElementById('coverSettingsBtn').addEventListener('click', () => {
@@ -6109,30 +7526,6 @@ const DATA = {
   });
   document.getElementById('backCoverBtn').addEventListener('click', showCover);
 
-  document.getElementById('groupSelect').addEventListener('change', e => {
-    state.group = e.target.value;
-    if (isGlobalFilter()) state.filter = 'todo';
-    state.idx = 0;
-    if (state.learnBatch && state.learnBatch.group !== state.group) {
-      state.learnBatch = null;
-    }
-    persist();
-    rebuildDeck(false);
-    if (isLearnTwoStageActive()) ensureLearnBatch();
-    render();
-    speakCurrentCardIfAuto(false);
-  });
-
-  document.querySelectorAll('.filters .pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.filter = btn.dataset.st;
-      state.idx = 0;
-      rebuildDeck(false);
-      if (isLearnTwoStageActive()) ensureLearnBatch();
-      render();
-      speakCurrentCardIfAuto(false);
-    });
-  });
 
   document.getElementById('modeToggleBtn').addEventListener('click', () => {
     state.view = state.view === 'card' ? 'list' : 'card';
@@ -6215,7 +7608,6 @@ const DATA = {
     if (!searchState.currentEntry) return;
     const entry = searchState.currentEntry;
     const word = DICT[entry.wid][0];
-    const targetGroup = 'g' + (entry.level - 1);
     searchState.modified = false;
     searchState.open = false;
     searchState.mode = 'list';
@@ -6229,17 +7621,16 @@ const DATA = {
     document.getElementById('coverView').classList.add('hidden');
     document.getElementById('studyApp').style.display = 'flex';
     state.view = 'card';
-    state.group = targetGroup;
+    state.group = 'all';
     state.filter = 'all';
     state.cursors[getCursorKey()] = word;
     persist();
-    buildGroupSelect();
     rebuildDeck(false);
     const foundIdx = activeDeck.findIndex(e => DICT[e.item[0]][0] === word);
     if (foundIdx >= 0) state.idx = foundIdx;
     render();
     speakCurrentCardIfAuto(false);
-    showToast('已定位到第 ' + entry.level + ' 关 · ' + word);
+    showToast('已定位到 ' + word);
   });
 
   // Detail page top-right star toggle
@@ -6357,33 +7748,34 @@ const DATA = {
   const modal = document.getElementById('settingsModal');
   function openSettingsModal() {
     document.getElementById('settingsScopeTag').textContent = MODE_LABEL;
+    syncThemePillUI();
+    updateInstallBtnUI();
     document.getElementById('autoSpeakChk').checked = state.autoSpeak;
-    document.getElementById('fastNextChk').checked = state.fastNext;
     document.getElementById('alwaysShowChk').checked = state.alwaysShow;
-    document.getElementById('shuffleChk').checked = state.shuffle;
     modal.classList.add('open');
   }
   document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
   document.getElementById('closeSettingsBtn').addEventListener('click', () => modal.classList.remove('open'));
   modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
 
+  document.getElementById('themePillSwitch').addEventListener('click', (e) => {
+    const btn = e.target.closest('.theme-pill-half');
+    if (!btn) return;
+    const nextTheme = btn.dataset.themeOpt === 'dark' ? 'dark' : 'light';
+    if (nextTheme === state.theme) return;
+    setGlobalTheme(nextTheme);
+    syncThemePillUI();
+  });
   document.getElementById('autoSpeakChk').addEventListener('change', e => {
     state.autoSpeak = e.target.checked;
     if (!state.autoSpeak) pendingInitialSpeak = null;
     persist();
   });
-  document.getElementById('fastNextChk').addEventListener('change', e => { state.fastNext = e.target.checked; persist(); });
   document.getElementById('alwaysShowChk').addEventListener('change', e => {
     state.alwaysShow = e.target.checked;
     resetCardPhase();
     persist();
     if (currentScreen === 'study') renderCard();
-  });
-  document.getElementById('shuffleChk').addEventListener('change', e => {
-    state.shuffle = e.target.checked;
-    persist();
-    rebuildDeck(false);
-    if (currentScreen === 'study') render();
   });
 
   document.getElementById('exportBtn').addEventListener('click', () => {
@@ -6411,7 +7803,6 @@ const DATA = {
   });
   document.getElementById('showAllStarsBtn').addEventListener('click', () => {
     state.group = 'all';
-    document.getElementById('groupSelect').value = 'all';
     rebuildDeck(false);
     render();
   });
@@ -6537,7 +7928,9 @@ const DATA = {
       starOrder: state.starOrder,
       cursors: state.cursors,
       srs: state.srs,
-      checkins: state.checkins
+      checkins: state.checkins,
+      dailyTarget: state.dailyTarget,
+      dailyLearned: state.dailyLearned
     });
   }
 
@@ -6599,7 +7992,25 @@ const DATA = {
         if (obj.cursors && typeof obj.cursors === 'object') {
           state.cursors = Object.assign({}, state.cursors, obj.cursors);
         }
-        if (typeof obj.group === 'string') state.group = obj.group;
+        const impTarget = parseInt(obj.dailyTarget, 10);
+        if (impTarget === 0 || (impTarget >= 10 && impTarget <= 200 && impTarget % 10 === 0)) {
+          state.dailyTarget = impTarget;
+        }
+        if (obj.dailyLearned && typeof obj.dailyLearned === 'object' && obj.dailyLearned.date === getTodayStr()) {
+          const b = ensureDailyBucket();
+          if (obj.dailyLearned.words && typeof obj.dailyLearned.words === 'object') {
+            for (const w of Object.keys(obj.dailyLearned.words)) {
+              if (obj.dailyLearned.words[w]) {
+                const canon = DICT_CANONICAL.get(w.toLowerCase()) || w;
+                b.words[canon] = 1;
+              }
+            }
+          }
+          if (typeof obj.dailyLearned.extra === 'number' && obj.dailyLearned.extra > 0) {
+            b.extra = Math.max(b.extra || 0, Math.round(obj.dailyLearned.extra));
+          }
+        }
+        state.group = 'all';
         state.learnBatch = null;
         persist();
         buildGroupSelect();
@@ -6733,6 +8144,7 @@ const DATA = {
       state.cursors = {};
       state.srs = {};
       state.checkins = {};
+      state.dailyLearned = { date: getTodayStr(), words: {}, extra: 0 };
       state.learnBatch = null;
       historyStack = [];
       learnHistoryStack = [];
@@ -6757,6 +8169,22 @@ const DATA = {
 
   // Keyboard shortcuts
   window.addEventListener('keydown', e => {
+    if (planTargetModalEl.classList.contains('open')) {
+      if (e.key === 'Escape') { e.preventDefault(); closePlanTargetModal(); }
+      return;
+    }
+    if (avatarModalEl.classList.contains('open')) {
+      if (e.key === 'Escape') { e.preventDefault(); closeAvatarModal(); }
+      return;
+    }
+    if (modal.classList.contains('open')) {
+      if (e.key === 'Escape') { e.preventDefault(); modal.classList.remove('open'); }
+      return;
+    }
+    if (bookModalEl.classList.contains('open')) {
+      if (e.key === 'Escape') { e.preventDefault(); closeBookModal(); }
+      return;
+    }
     if (movePosState.open) {
       if (e.key === 'Escape') { e.preventDefault(); closeMovePosModal(); }
       return;
@@ -6842,22 +8270,71 @@ const DATA = {
     }
   });
 
-  window.addEventListener('pageshow', (e) => {
+  function refreshOnForeground() {
     applyTheme();
+    renderAvatarUI();
+    ensureDailyBucket();
+    if (bookModalEl.classList.contains('open')) renderBookModal();
     if (currentScreen === 'cover') renderCover();
-    else if (e.persisted) speakCurrentCardIfAuto(true);
+  }
+  window.addEventListener('pageshow', (e) => {
+    refreshOnForeground();
+    if (currentScreen !== 'cover' && e.persisted) speakCurrentCardIfAuto(true);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshOnForeground();
   });
   window.addEventListener('storage', (e) => {
-    if (e.key === HOME_THEME_KEY || e.key === STORE_KEY) applyTheme();
+    if (e.key === HOME_THEME_KEY || e.key === STORE_KEY) { applyTheme(); syncThemePillUI(); }
+    if (e.key === AVATAR_KEY) renderAvatarUI();
+    if (e.key === PLAN_TARGET_KEY) {
+      const n = parseInt(e.newValue, 10);
+      if (n === 0 || (n >= 10 && n <= 200 && n % 10 === 0)) {
+        state.dailyTarget = n;
+        if (bookModalEl.classList.contains('open')) renderBookModal();
+        if (currentScreen === 'cover') renderCover();
+      }
+    }
   });
 
   // Init: start on Cover Hub!
   applyTheme();
+  renderAvatarUI();
   buildGroupSelect();
   rebuildDeck(false);
   showCover();
+  try {
+    const sp = new URLSearchParams(location.search);
+    if (sp.get('plan') === '1') {
+      openBookModal();
+      sp.delete('plan');
+      const qs = sp.toString();
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+    }
+  } catch {}
+  syncThemePillUI();
+  const settingsSwEl = document.getElementById('settingsSwStatus');
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      if (!settingsSwEl) return;
+      if (navigator.serviceWorker.controller) {
+        settingsSwEl.textContent = '✓ 已离线缓存，安装后全屏秒开、断网可用';
+      } else {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'activated') {
+              settingsSwEl.textContent = '✓ 已离线缓存，安装后全屏秒开、断网可用';
+            }
+          });
+        });
+      }
+    }).catch(() => {
+      if (settingsSwEl) settingsSwEl.textContent = '全屏秒开，支持添加到手机桌面';
+    });
+  } else if (settingsSwEl) {
+    settingsSwEl.textContent = '上传到 HTTPS 网址后支持桌面安装与离线秒开';
   }
 })();
 </script>
