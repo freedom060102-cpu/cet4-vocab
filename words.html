@@ -821,6 +821,57 @@
     border-color: rgba(15, 157, 118, 0.3);
     font-weight: 700;
   }
+  .list-item.is-last-cursor {
+    border-color: rgba(15, 157, 118, 0.45);
+    box-shadow: 0 0 0 1px rgba(15, 157, 118, 0.14);
+  }
+  .star-item-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 3px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .star-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .star-seq-txt {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .star-last-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .star-recite-btn {
+    border: 1px solid rgba(15, 157, 118, 0.35);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.12s, background 0.12s;
+  }
+  .star-recite-btn:active {
+    transform: scale(0.94);
+  }
 
   /* Star Book Edit & Batch Bar */
   .star-edit-bar {
@@ -3837,6 +3888,12 @@ const DATA = {
 (function() {
   const APP_MODE_KEY = 'cet4_app_mode';
   const HOME_THEME_KEY = 'cet4_home_theme';
+  const CHECKIN_SHARED_KEY = 'cet4_shared_checkins';
+  const ALL_STORE_KEYS = [
+    'cet4_recite_v1', 'cet4_phrases_v1',
+    'cet4_recite_v2_learn', 'cet4_recite_v2_speed',
+    'cet4_phrases_v2_learn', 'cet4_phrases_v2_speed'
+  ];
   const LEGACY_KEY = 'cet4_recite_v1';
   const BOOK_TITLE = '四级高频单词';
   const EXAM_NAME = '四级';
@@ -3915,6 +3972,48 @@ const DATA = {
     }
   } catch {}
 
+  function loadSharedCheckins(seedObj) {
+    const merged = {};
+    const mergeFrom = (obj) => {
+      if (!obj || typeof obj !== 'object') return;
+      for (const d of Object.keys(obj)) {
+        if (obj[d]) merged[d] = 1;
+      }
+    };
+    mergeFrom(seedObj);
+    try {
+      const rawShared = localStorage.getItem(CHECKIN_SHARED_KEY);
+      if (rawShared) mergeFrom(JSON.parse(rawShared));
+    } catch {}
+    try {
+      for (const key of ALL_STORE_KEYS) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const obj = JSON.parse(raw);
+        if (obj && obj.checkins) mergeFrom(obj.checkins);
+      }
+    } catch {}
+    return merged;
+  }
+
+  function syncSharedCheckins(checkinsObj) {
+    const merged = loadSharedCheckins(checkinsObj);
+    state.checkins = merged;
+    try {
+      localStorage.setItem(CHECKIN_SHARED_KEY, JSON.stringify(merged));
+      for (const key of ALL_STORE_KEYS) {
+        if (key === STORE_KEY) continue;
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') {
+          obj.checkins = Object.assign({}, merged);
+          localStorage.setItem(key, JSON.stringify(obj));
+        }
+      }
+    } catch {}
+  }
+
   const state = {
     ds: 'full',
     view: saved.view || 'card',
@@ -3959,7 +4058,7 @@ const DATA = {
     starOrder: Array.isArray(saved.starOrder) ? saved.starOrder.slice() : [],
     cursors: (saved.cursors && typeof saved.cursors === 'object') ? Object.assign({}, saved.cursors) : {},
     srs: (saved.srs && typeof saved.srs === 'object') ? JSON.parse(JSON.stringify(saved.srs)) : {},
-    checkins: (saved.checkins && typeof saved.checkins === 'object') ? Object.assign({}, saved.checkins) : {},
+    checkins: loadSharedCheckins(saved.checkins),
     learnBatch: (saved.learnBatch && typeof saved.learnBatch === 'object') ? JSON.parse(JSON.stringify(saved.learnBatch)) : null
   };
 
@@ -3997,6 +4096,11 @@ const DATA = {
   if (inheritedFromLegacy || localStorage.getItem(STORE_KEY) === null) {
     persist();
   }
+  try {
+    if (Object.keys(state.checkins).length > 0) {
+      localStorage.setItem(CHECKIN_SHARED_KEY, JSON.stringify(state.checkins));
+    }
+  } catch {}
 
   // Build fast lookup maps for DATA.full
   const WORD_TO_ENTRY = new Map();
@@ -6164,6 +6268,25 @@ const DATA = {
     window.addEventListener('pointercancel', finishDrag);
   }
 
+  function startReciteFromStarWord(word) {
+    if (!word || !state.star[word]) return;
+    batchMode = false;
+    selectedStars.clear();
+    starOrderDirty = false;
+    state.filter = 'star';
+    state.view = 'card';
+    if (state.shuffle) state.shuffle = false;
+    state.cursors[getCursorKey()] = word;
+    persist();
+    rebuildDeck(false);
+    const foundIdx = activeDeck.findIndex(e => DICT[e.item[0]][0] === word);
+    if (foundIdx >= 0) state.idx = foundIdx;
+    resetCardPhase();
+    render();
+    speakCurrentCardIfAuto(false);
+    showToast('已定位至生词本第 ' + (state.idx + 1) + ' / ' + activeDeck.length + ' 位开始背诵');
+  }
+
   function renderList() {
     const container = document.getElementById('wordListContainer');
     const isStarFilter = state.filter === 'star';
@@ -6200,6 +6323,7 @@ const DATA = {
       return;
     }
 
+    const lastStarWord = (isStarFilter && !batchMode) ? (state.cursors[getCursorKey()] || '') : '';
     const renderLimit = (isStarFilter || state.filter === 'known') ? activeDeck.length : Math.min(activeDeck.length, listRenderLimit);
     const frag = document.createDocumentFragment();
     activeDeck.slice(0, renderLimit).forEach((entry, idx) => {
@@ -6207,7 +6331,8 @@ const DATA = {
       const freq = entry.item[1];
       const div = document.createElement('div');
       const isSelected = batchMode && selectedStars.has(word);
-      div.className = 'list-item' + (isSelected ? ' selected' : '');
+      const isLastCursor = !batchMode && isStarFilter && lastStarWord && word === lastStarWord;
+      div.className = 'list-item' + (isSelected ? ' selected' : '') + (isLastCursor ? ' is-last-cursor' : '');
       div.dataset.word = word;
       const isStar = !!state.star[word];
       const isKnown = !!state.known[word];
@@ -6218,6 +6343,15 @@ const DATA = {
           '<div class="list-actions">' +
             '<button class="mini-tag' + (isStar ? ' active-star' : '') + '" data-act="star">⭐ 生词</button>' +
             '<button class="mini-tag' + (isKnown ? ' active-known' : '') + '" data-act="known">✅ 已斩</button>' +
+          '</div>';
+      } else if (!batchMode && isStarFilter) {
+        actionsHtml =
+          '<div class="star-item-foot">' +
+            '<div class="star-item-meta">' +
+              '<span class="star-seq-txt">第 ' + (idx + 1) + ' 位</span>' +
+              (isLastCursor ? '<span class="star-last-badge">上次背到</span>' : '') +
+            '</div>' +
+            '<button class="star-recite-btn" type="button" data-act="recite-here">▶ 从这背</button>' +
           '</div>';
       }
 
@@ -6294,6 +6428,14 @@ const DATA = {
         div.querySelector('.word-tap').addEventListener('click', () => speakWord(word));
         const cnEl = div.querySelector('.list-cn');
         cnEl.addEventListener('click', () => cnEl.classList.toggle('masked'));
+
+        const reciteHereBtn = div.querySelector('[data-act="recite-here"]');
+        if (reciteHereBtn) {
+          reciteHereBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startReciteFromStarWord(word);
+          });
+        }
 
         const starBtn = div.querySelector('[data-act="star"]');
         if (starBtn) {
@@ -6686,11 +6828,17 @@ const DATA = {
     sessionMode = 'learn';
     document.getElementById('coverView').classList.add('hidden');
     document.getElementById('studyApp').style.display = 'flex';
+    const topBadge = document.getElementById('topModeBadge');
+    if (topBadge) {
+      topBadge.textContent = APP_MODE === 'learn' ? '学习' : '速刷';
+      topBadge.classList.toggle('speed', APP_MODE === 'speed');
+    }
     state.view = 'list';
     state.filter = 'star';
     batchMode = true;
     selectedStars.clear();
     persist();
+    buildGroupSelect();
     rebuildDeck(false);
     render();
     flashStarListItem(word);
@@ -7055,12 +7203,15 @@ const DATA = {
   // Cover Hub interactions
   document.getElementById('checkinCardBtn').addEventListener('click', () => {
     const today = getTodayStr();
+    state.checkins = loadSharedCheckins(state.checkins);
     if (!state.checkins[today]) {
       state.checkins[today] = 1;
+      syncSharedCheckins(state.checkins);
       persist();
       renderCover();
       showToast('✨ 今日签到成功！已连续打卡 ' + calcCheckinStreak() + ' 天');
     } else {
+      renderCover();
       const due = getDueReviewWords().length;
       showToast('今日已签到 ✓（连续 ' + calcCheckinStreak() + ' 天，待复习 ' + due + ' ' + UNIT + '）');
     }
@@ -7589,6 +7740,20 @@ const DATA = {
     updateCountsOnly();
     updateSearchDetailStatusUI();
   });
+  document.getElementById('sdMoveStarBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!searchState.currentEntry) return;
+    const word = DICT[searchState.currentEntry.wid][0];
+    if (!state.star[word]) return;
+    openMovePosModal(word);
+  });
+  document.getElementById('sdLocateStarBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!searchState.currentEntry) return;
+    const word = DICT[searchState.currentEntry.wid][0];
+    if (!state.star[word]) return;
+    locateWordInStarBook(word);
+  });
   document.getElementById('sdToggleKnownBtn').addEventListener('click', () => {
     if (!searchState.currentEntry) return;
     const word = DICT[searchState.currentEntry.wid][0];
@@ -7987,6 +8152,7 @@ const DATA = {
         }
         if (obj.checkins && typeof obj.checkins === 'object') {
           state.checkins = Object.assign({}, state.checkins, obj.checkins);
+          syncSharedCheckins(state.checkins);
         }
         syncStarOrder();
         if (obj.cursors && typeof obj.cursors === 'object') {
@@ -8137,13 +8303,12 @@ const DATA = {
 
   // Reset ONLY affects current mode & current book!
   document.getElementById('resetBtn').addEventListener('click', () => {
-    if (confirm('确定要清空「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」的所有已斩、复习计划、签到和生词本记录吗？\n（仅影响当前模式的当前词书，不影响另一模式和其他词书）')) {
+    if (confirm('确定要清空「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」的所有已斩、复习计划和生词本记录吗？\n（仅影响当前模式的当前词书，不影响另一模式、其他词书及全局签到记录）')) {
       state.known = {};
       state.star = {};
       state.starOrder = [];
       state.cursors = {};
       state.srs = {};
-      state.checkins = {};
       state.dailyLearned = { date: getTodayStr(), words: {}, extra: 0 };
       state.learnBatch = null;
       historyStack = [];
@@ -8274,6 +8439,7 @@ const DATA = {
     applyTheme();
     renderAvatarUI();
     ensureDailyBucket();
+    state.checkins = loadSharedCheckins(state.checkins);
     if (bookModalEl.classList.contains('open')) renderBookModal();
     if (currentScreen === 'cover') renderCover();
   }
@@ -8287,6 +8453,10 @@ const DATA = {
   window.addEventListener('storage', (e) => {
     if (e.key === HOME_THEME_KEY || e.key === STORE_KEY) { applyTheme(); syncThemePillUI(); }
     if (e.key === AVATAR_KEY) renderAvatarUI();
+    if (e.key === CHECKIN_SHARED_KEY) {
+      state.checkins = loadSharedCheckins(state.checkins);
+      if (currentScreen === 'cover') renderCover();
+    }
     if (e.key === PLAN_TARGET_KEY) {
       const n = parseInt(e.newValue, 10);
       if (n === 0 || (n >= 10 && n <= 200 && n % 10 === 0)) {
