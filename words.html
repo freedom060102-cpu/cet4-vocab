@@ -3812,7 +3812,7 @@
         <button class="pill-btn" id="importFileBtn" style="padding:8px;">📂 选择 .json / .txt 导入</button>
       </div>
       <input type="file" id="importFileInput" accept=".json,.txt,application/json,text/plain" style="display:none">
-      <div class="small-note">提示：支持导入 <b>.json 完整备份</b>（恢复已斩+复习计划+生词本），也兼容旧版迁移码与 <b>生词本 .txt</b>。仅作用于当前模式。</div>
+      <div class="small-note">提示：支持导入 <b>.json 完整备份</b>（恢复已斩+复习计划+生词本），也兼容旧版迁移码与 <b>生词本 .txt</b>。已斩与复习计划仅作用于当前模式，生词本在本词书的学习/速刷模式间共用。</div>
     </div>
 
     <h4>⚡ 快速补录旧进度（按考频前 N 词批量设为已斩）</h4>
@@ -3991,6 +3991,11 @@ const DATA = {
   const MODE_LABEL = APP_MODE === 'learn' ? '学习模式' : '速刷模式';
   const STORE_KEY = 'cet4_recite_v2_' + APP_MODE;
 
+  const BOOK_STORE_BASE = STORE_KEY.replace(/_(learn|speed)$/, '');
+  const OTHER_MODE_KEY = BOOK_STORE_BASE + '_' + (APP_MODE === 'learn' ? 'speed' : 'learn');
+  const STAR_SHARED_KEY = BOOK_STORE_BASE + '_shared_star';
+  const STAR_CURSOR_KEY = 'full:global:star';
+
   // Date helpers using local device clock
   function getTodayStr() {
     const d = new Date();
@@ -4087,6 +4092,148 @@ const DATA = {
     } catch {}
   }
 
+  function readJsonStorage(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {}
+    return null;
+  }
+
+  function loadSharedStarBook(currentSaved) {
+    const shared = readJsonStorage(STAR_SHARED_KEY);
+    if (shared && shared.star && typeof shared.star === 'object') {
+      const star = {};
+      for (const w of Object.keys(shared.star)) {
+        if (shared.star[w]) star[w] = 1;
+      }
+      const starOrder = Array.isArray(shared.starOrder)
+        ? shared.starOrder.filter(w => star[w])
+        : [];
+      const cursor = (typeof shared.cursor === 'string' && star[shared.cursor])
+        ? shared.cursor
+        : '';
+      const batch = (shared.batch && typeof shared.batch === 'object')
+        ? JSON.parse(JSON.stringify(shared.batch))
+        : null;
+      return { star, starOrder, cursor, batch, migrated: false };
+    }
+
+    // One-time upgrade migration: merge BOTH learn & speed star books of THIS book
+    const otherSaved = readJsonStorage(OTHER_MODE_KEY) || {};
+    const mergedStar = {};
+    const addStarMap = (obj) => {
+      if (!obj || typeof obj !== 'object') return;
+      for (const w of Object.keys(obj)) {
+        if (obj[w]) mergedStar[w] = 1;
+      }
+    };
+    addStarMap(currentSaved && currentSaved.star);
+    addStarMap(otherSaved && otherSaved.star);
+
+    const seen = new Set();
+    const mergedOrder = [];
+    const pushOrderList = (arr) => {
+      if (!Array.isArray(arr)) return;
+      for (const w of arr) {
+        if (mergedStar[w] && !seen.has(w)) {
+          seen.add(w);
+          mergedOrder.push(w);
+        }
+      }
+    };
+    const pushOrderMap = (obj) => {
+      if (!obj || typeof obj !== 'object') return;
+      for (const w of Object.keys(obj)) {
+        if (mergedStar[w] && !seen.has(w)) {
+          seen.add(w);
+          mergedOrder.push(w);
+        }
+      }
+    };
+    pushOrderList(currentSaved && currentSaved.starOrder);
+    pushOrderMap(currentSaved && currentSaved.star);
+    pushOrderList(otherSaved && otherSaved.starOrder);
+    pushOrderMap(otherSaved && otherSaved.star);
+
+    const curCursor = currentSaved && currentSaved.cursors && currentSaved.cursors[STAR_CURSOR_KEY];
+    const otherCursor = otherSaved && otherSaved.cursors && otherSaved.cursors[STAR_CURSOR_KEY];
+    let mergedCursor = '';
+    if (curCursor && mergedStar[curCursor]) mergedCursor = curCursor;
+    else if (otherCursor && mergedStar[otherCursor]) mergedCursor = otherCursor;
+
+    return { star: mergedStar, starOrder: mergedOrder, cursor: mergedCursor, batch: null, migrated: true };
+  }
+
+  function saveSharedStarBook(starObj, starOrderArr, starCursorWord, starBatchObj) {
+    const cleanStar = {};
+    if (starObj && typeof starObj === 'object') {
+      for (const w of Object.keys(starObj)) {
+        if (starObj[w]) cleanStar[w] = 1;
+      }
+    }
+    const cleanOrder = Array.isArray(starOrderArr)
+      ? starOrderArr.filter(w => cleanStar[w])
+      : [];
+    const cleanCursor = (typeof starCursorWord === 'string' && cleanStar[starCursorWord])
+      ? starCursorWord
+      : '';
+    const cleanBatch = (starBatchObj && typeof starBatchObj === 'object') ? starBatchObj : null;
+    try {
+      localStorage.setItem(STAR_SHARED_KEY, JSON.stringify({
+        _v: 1,
+        star: cleanStar,
+        starOrder: cleanOrder,
+        cursor: cleanCursor,
+        batch: cleanBatch,
+        updatedAt: Date.now()
+      }));
+      const otherRaw = localStorage.getItem(OTHER_MODE_KEY);
+      if (otherRaw !== null) {
+        const otherObj = JSON.parse(otherRaw || '{}');
+        if (otherObj && typeof otherObj === 'object') {
+          otherObj.star = Object.assign({}, cleanStar);
+          otherObj.starOrder = cleanOrder.slice();
+          if (!otherObj.cursors || typeof otherObj.cursors !== 'object') otherObj.cursors = {};
+          if (cleanCursor) otherObj.cursors[STAR_CURSOR_KEY] = cleanCursor;
+          else delete otherObj.cursors[STAR_CURSOR_KEY];
+          localStorage.setItem(OTHER_MODE_KEY, JSON.stringify(otherObj));
+        }
+      }
+    } catch {}
+  }
+
+  function reloadSharedStarFromStorage() {
+    const shared = readJsonStorage(STAR_SHARED_KEY);
+    if (!shared || !shared.star || typeof shared.star !== 'object') return false;
+    const nextStar = {};
+    for (const w of Object.keys(shared.star)) {
+      if (shared.star[w]) nextStar[w] = 1;
+    }
+    const nextOrder = Array.isArray(shared.starOrder)
+      ? shared.starOrder.filter(w => nextStar[w])
+      : [];
+    const nextCursor = (typeof shared.cursor === 'string' && nextStar[shared.cursor])
+      ? shared.cursor
+      : '';
+    state.star = nextStar;
+    state.starOrder = nextOrder;
+    state.starBatch = (shared.batch && typeof shared.batch === 'object')
+      ? JSON.parse(JSON.stringify(shared.batch))
+      : null;
+    if (nextCursor) state.cursors[STAR_CURSOR_KEY] = nextCursor;
+    else delete state.cursors[STAR_CURSOR_KEY];
+    return true;
+  }
+
+  const sharedStarInit = loadSharedStarBook(saved);
+  const initCursors = (saved.cursors && typeof saved.cursors === 'object') ? Object.assign({}, saved.cursors) : {};
+  if (sharedStarInit.cursor) initCursors[STAR_CURSOR_KEY] = sharedStarInit.cursor;
+  else delete initCursors[STAR_CURSOR_KEY];
+
   const state = {
     ds: 'full',
     view: saved.view || 'card',
@@ -4127,12 +4274,14 @@ const DATA = {
     shuffle: false,
     accent: '2',
     known: (saved.known && typeof saved.known === 'object') ? Object.assign({}, saved.known) : {},
-    star: (saved.star && typeof saved.star === 'object') ? Object.assign({}, saved.star) : {},
-    starOrder: Array.isArray(saved.starOrder) ? saved.starOrder.slice() : [],
-    cursors: (saved.cursors && typeof saved.cursors === 'object') ? Object.assign({}, saved.cursors) : {},
+    star: sharedStarInit.star,
+    starOrder: sharedStarInit.starOrder,
+    cursors: initCursors,
     srs: (saved.srs && typeof saved.srs === 'object') ? JSON.parse(JSON.stringify(saved.srs)) : {},
     checkins: loadSharedCheckins(saved.checkins),
-    learnBatch: (saved.learnBatch && typeof saved.learnBatch === 'object') ? JSON.parse(JSON.stringify(saved.learnBatch)) : null
+    learnBatch: (saved.learnBatch && typeof saved.learnBatch === 'object') ? JSON.parse(JSON.stringify(saved.learnBatch)) : null,
+    speedBatch: (saved.speedBatch && typeof saved.speedBatch === 'object') ? JSON.parse(JSON.stringify(saved.speedBatch)) : null,
+    starBatch: sharedStarInit.batch
   };
 
   function persist() {
@@ -4158,15 +4307,17 @@ const DATA = {
         srs: state.srs,
         checkins: state.checkins,
         learnBatch: state.learnBatch,
+        speedBatch: state.speedBatch,
         dailyTarget: state.dailyTarget,
         dailyLearned: state.dailyLearned
       }));
+      saveSharedStarBook(state.star, state.starOrder, state.cursors[STAR_CURSOR_KEY] || '', state.starBatch);
       localStorage.setItem('cet4_plan_target_words', String(state.dailyTarget || 0));
     } catch {}
   }
 
-  // Persist immediately on first-time inheritance so modes diverge cleanly from here on
-  if (inheritedFromLegacy || localStorage.getItem(STORE_KEY) === null) {
+  // Persist immediately on first-time inheritance or shared star merge
+  if (sharedStarInit.migrated || inheritedFromLegacy || localStorage.getItem(STORE_KEY) === null) {
     persist();
   }
   try {
@@ -4191,10 +4342,20 @@ const DATA = {
   let speedSessionFailed = {};
   let speedSessionFuzzy = {};
   let learnHistoryStack = [];
+  let singleBatchHistoryStack = [];
   let reviewHistoryStack = [];
 
   function isLearnTwoStageActive() {
     return currentScreen === 'study' && sessionMode === 'learn' && APP_MODE === 'learn' && state.view === 'card' && state.filter === 'todo';
+  }
+  function isSpeedBatchActive() {
+    return currentScreen === 'study' && sessionMode === 'learn' && APP_MODE === 'speed' && state.view === 'card' && state.filter === 'todo';
+  }
+  function isStarBatchActive() {
+    return currentScreen === 'study' && sessionMode === 'learn' && state.view === 'card' && state.filter === 'star';
+  }
+  function isSingleStageBatchActive() {
+    return isSpeedBatchActive() || isStarBatchActive();
   }
   function isReviewActive() {
     return currentScreen === 'study' && sessionMode === 'review' && state.view === 'card';
@@ -4517,6 +4678,126 @@ const DATA = {
     return state.learnBatch;
   }
 
+  // ==================== SINGLE-STAGE 10-WORD MICRO-GROUP ENGINE (Speed + Star Book) ====================
+  function ensureSpeedBatch() {
+    if (isTodayGoalReached()) {
+      state.speedBatch = null;
+      return null;
+    }
+    const slice = getBaseSlice();
+    const todoWords = [];
+    for (const e of slice) {
+      const w = DICT[e.item[0]][0];
+      if (!state.known[w]) todoWords.push(w);
+    }
+    const todoSet = new Set(todoWords);
+
+    const b = state.speedBatch;
+    if (b && Array.isArray(b.words) && b.words.length > 0) {
+      b.words = b.words.filter(w => WORD_TO_ENTRY.has(w));
+      b.queue = (b.queue || []).filter(w => todoSet.has(w));
+      b.retryQueue = (b.retryQueue || []).filter(w => todoSet.has(w));
+      const passedSet = new Set((b.passed || []).filter(w => WORD_TO_ENTRY.has(w)));
+      for (const w of b.words) {
+        if (!todoSet.has(w)) passedSet.add(w);
+      }
+      b.passed = b.words.filter(w => passedSet.has(w));
+      if (b.queue.length > 0) return b;
+      if (b.retryQueue.length > 0) {
+        b.round = (b.round || 1) + 1;
+        b.queue = b.retryQueue.slice();
+        b.retryQueue = [];
+        persist();
+        return b;
+      }
+    }
+
+    if (todoWords.length === 0) {
+      state.speedBatch = null;
+      persist();
+      return null;
+    }
+
+    let pool = todoWords.slice();
+    if (state.shuffle) {
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+    }
+    const goal = getTodayGoalTotal();
+    const remToday = goal > 0 ? Math.max(1, goal - getTodayLearnedCount()) : 10;
+    const batchSize = Math.min(10, remToday);
+    const batchWords = pool.slice(0, batchSize);
+    state.speedBatch = {
+      group: state.group,
+      words: batchWords,
+      round: 1,
+      queue: batchWords.slice(),
+      retryQueue: [],
+      passed: [],
+      firstHard: {},
+      firstFuzzy: {}
+    };
+    persist();
+    return state.speedBatch;
+  }
+
+  function ensureStarBatch(forceStartWord) {
+    if (activeDeck.length === 0) {
+      state.starBatch = null;
+      persist();
+      return null;
+    }
+    const starSet = new Set(activeDeck.map(e => DICT[e.item[0]][0]));
+
+    if (!forceStartWord) {
+      const b = state.starBatch;
+      if (b && Array.isArray(b.words) && b.words.length > 0) {
+        b.words = b.words.filter(w => starSet.has(w));
+        b.queue = (b.queue || []).filter(w => starSet.has(w));
+        b.retryQueue = (b.retryQueue || []).filter(w => starSet.has(w));
+        b.passed = (b.passed || []).filter(w => starSet.has(w));
+        if (b.words.length > 0) {
+          if (b.queue.length > 0) return b;
+          if (b.retryQueue.length > 0) {
+            b.round = (b.round || 1) + 1;
+            b.queue = b.retryQueue.slice();
+            b.retryQueue = [];
+            persist();
+            return b;
+          }
+        }
+      }
+    }
+
+    const startWord = forceStartWord || state.cursors[STAR_CURSOR_KEY] || '';
+    let startIdx = startWord ? activeDeck.findIndex(e => DICT[e.item[0]][0] === startWord) : 0;
+    if (startIdx < 0) startIdx = 0;
+    const endIdx = Math.min(startIdx + 10, activeDeck.length);
+    const batchWords = activeDeck.slice(startIdx, endIdx).map(e => DICT[e.item[0]][0]);
+    const nextWord = endIdx < activeDeck.length ? DICT[activeDeck[endIdx].item[0]][0] : '';
+    state.starBatch = {
+      words: batchWords,
+      round: 1,
+      queue: batchWords.slice(),
+      retryQueue: [],
+      passed: [],
+      firstHard: {},
+      firstFuzzy: {},
+      nextWord
+    };
+    state.cursors[STAR_CURSOR_KEY] = batchWords[0];
+    persist();
+    return state.starBatch;
+  }
+
+  function ensureActiveMicroBatch() {
+    if (isLearnTwoStageActive()) ensureLearnBatch();
+    else if (isSpeedBatchActive()) ensureSpeedBatch();
+    else if (isStarBatchActive()) ensureStarBatch();
+  }
+
   function getCurrentCardEntry() {
     if (isReviewActive()) {
       const w = reviewQueue[0];
@@ -4527,6 +4808,16 @@ const DATA = {
     }
     if (isLearnTwoStageActive()) {
       const b = state.learnBatch;
+      const w = (b && b.queue && b.queue.length > 0) ? b.queue[0] : null;
+      return w ? (WORD_TO_ENTRY.get(w) || null) : null;
+    }
+    if (isSpeedBatchActive()) {
+      const b = state.speedBatch;
+      const w = (b && b.queue && b.queue.length > 0) ? b.queue[0] : null;
+      return w ? (WORD_TO_ENTRY.get(w) || null) : null;
+    }
+    if (isStarBatchActive()) {
+      const b = state.starBatch;
       const w = (b && b.queue && b.queue.length > 0) ? b.queue[0] : null;
       return w ? (WORD_TO_ENTRY.get(w) || null) : null;
     }
@@ -4607,6 +4898,9 @@ const DATA = {
     } else if (APP_MODE === 'learn' && state.learnBatch && state.learnBatch.words && state.learnBatch.words.length > 0) {
       learnBadge.textContent = state.learnBatch.stage === 2 ? '第二关进行中' : '继续本组';
       learnBadge.style.display = 'inline-block';
+    } else if (APP_MODE === 'speed' && state.speedBatch && state.speedBatch.words && state.speedBatch.words.length > 0) {
+      learnBadge.textContent = '继续本组';
+      learnBadge.style.display = 'inline-block';
     } else {
       learnBadge.style.display = 'none';
     }
@@ -4655,9 +4949,10 @@ const DATA = {
       if (opts.view) state.view = opts.view;
       if (opts.filter) state.filter = opts.filter;
       learnHistoryStack = [];
+      singleBatchHistoryStack = [];
       buildGroupSelect();
       rebuildDeck(false);
-      if (isLearnTwoStageActive()) ensureLearnBatch();
+      ensureActiveMicroBatch();
       resetCardPhase();
       render();
       if (state.view === 'card') speakCurrentCardIfAuto(false);
@@ -4710,6 +5005,7 @@ const DATA = {
     state.starOrder = state.starOrder.map(w => visibleSet.has(w) ? orderedVisibleWords[vi++] : w);
     while (vi < orderedVisibleWords.length) state.starOrder.push(orderedVisibleWords[vi++]);
     starOrderDirty = true;
+    state.starBatch = null;
     persist();
   }
 
@@ -5356,6 +5652,47 @@ const DATA = {
       return;
     }
 
+    if (isSpeedBatchActive() && state.speedBatch && state.speedBatch.words.length > 0) {
+      const b = state.speedBatch;
+      banner.classList.add('show');
+      pill.className = 'stage-pill';
+      pill.textContent = '速刷 · 第' + (b.round || 1) + '轮';
+      const goalNow = getTodayGoalTotal();
+      desc.textContent = goalNow > 0
+        ? ('今日已学 ' + getTodayLearnedCount() + ' / ' + goalNow + ' ' + UNIT)
+        : ('总计已斩 ' + totalKnownInDs + ' / ' + DATA.full.length + ' ' + UNIT);
+      const curW = b.queue[0];
+      const passedSet = new Set(b.passed || []);
+      const retrySet = new Set(b.retryQueue || []);
+      dotsEl.innerHTML = b.words.map(w => {
+        let cls = 'micro-dot';
+        if (passedSet.has(w)) cls += ' done';
+        else if (w === curW) cls += ' cur';
+        else if (retrySet.has(w)) cls += ' retry';
+        return '<span class="' + cls + '"></span>';
+      }).join('');
+      return;
+    }
+
+    if (isStarBatchActive() && state.starBatch && state.starBatch.words.length > 0) {
+      const b = state.starBatch;
+      banner.classList.add('show');
+      pill.className = 'stage-pill';
+      pill.textContent = '生词本 · 第' + (b.round || 1) + '轮';
+      desc.textContent = '本组已过 ' + (b.passed ? b.passed.length : 0) + ' / ' + b.words.length + ' ' + UNIT + ' · 共 ' + activeDeck.length + ' ' + UNIT;
+      const curW = b.queue[0];
+      const passedSet = new Set(b.passed || []);
+      const retrySet = new Set(b.retryQueue || []);
+      dotsEl.innerHTML = b.words.map(w => {
+        let cls = 'micro-dot';
+        if (passedSet.has(w)) cls += ' done';
+        else if (w === curW) cls += ' cur';
+        else if (retrySet.has(w)) cls += ' retry';
+        return '<span class="' + cls + '"></span>';
+      }).join('');
+      return;
+    }
+
     banner.classList.remove('show');
   }
 
@@ -5365,7 +5702,9 @@ const DATA = {
     if (!entry) {
       const canUndo = isReviewActive()
         ? reviewHistoryStack.length > 0
-        : (isLearnTwoStageActive() ? learnHistoryStack.length > 0 : historyStack.length > 0);
+        : (isLearnTwoStageActive()
+            ? learnHistoryStack.length > 0
+            : (isSingleStageBatchActive() ? singleBatchHistoryStack.length > 0 : historyStack.length > 0));
       bar.innerHTML = '<button class="act-btn btn-undo" id="prevBtn" title="撤销上一步" style="width:100%"' + (canUndo ? '' : ' disabled') + '>↩ 撤销上一步</button>';
       document.getElementById('prevBtn').addEventListener('click', stepPrev);
       return;
@@ -5490,7 +5829,7 @@ const DATA = {
     if (sessionMode === 'review') {
       const srsTracked = Object.keys(state.srs).length;
       document.getElementById('groupSummary').textContent = '已纳入曲线 ' + srsTracked + ' ' + UNIT;
-    } else if (isLearnTwoStageActive() && !isTodayGoalReached()) {
+    } else if ((isLearnTwoStageActive() || isSpeedBatchActive()) && !isTodayGoalReached()) {
       document.getElementById('groupSummary').textContent = '';
     } else if (state.filter === 'todo' && getTodayGoalTotal() > 0) {
       const pct = baseRangeStats.total > 0 ? Math.round((baseRangeStats.known / baseRangeStats.total) * 100) : 0;
@@ -5527,6 +5866,10 @@ const DATA = {
 
     if (isLearnTwoStageActive() && (!state.learnBatch || !state.learnBatch.queue || state.learnBatch.queue.length === 0)) {
       ensureLearnBatch();
+    } else if (isSpeedBatchActive() && (!state.speedBatch || !state.speedBatch.queue || state.speedBatch.queue.length === 0)) {
+      ensureSpeedBatch();
+    } else if (isStarBatchActive() && (!state.starBatch || !state.starBatch.queue || state.starBatch.queue.length === 0)) {
+      ensureStarBatch();
     }
     renderStageBanner();
 
@@ -5584,9 +5927,10 @@ const DATA = {
             const b = ensureDailyBucket();
             b.extra = (b.extra || 0) + 10;
             state.learnBatch = null;
+            state.speedBatch = null;
             persist();
             rebuildDeck(false);
-            if (isLearnTwoStageActive()) ensureLearnBatch();
+            ensureActiveMicroBatch();
             render();
             speakCurrentCardIfAuto(false);
           };
@@ -5627,6 +5971,26 @@ const DATA = {
       document.getElementById('progressText').textContent =
         '本组已过关 ' + doneInBatch + ' / ' + batchTotal + ' ' + UNIT;
       const pct = batchTotal > 0 ? Math.min(100, ((doneInBatch + (b.stage === 2 ? 0.5 : 0.15)) / batchTotal) * 100) : 0;
+      document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
+    } else if (isSpeedBatchActive() && state.speedBatch) {
+      const b = state.speedBatch;
+      const doneInBatch = b.passed ? b.passed.length : 0;
+      const batchTotal = b.words.length;
+      document.getElementById('progressText').textContent =
+        '本组已过关 ' + doneInBatch + ' / ' + batchTotal + ' ' + UNIT;
+      const pct = batchTotal > 0 ? Math.min(100, ((doneInBatch + 0.15) / batchTotal) * 100) : 0;
+      document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
+    } else if (isStarBatchActive() && state.starBatch) {
+      state.cursors[STAR_CURSOR_KEY] = word;
+      persist();
+      const b = state.starBatch;
+      const doneInBatch = b.passed ? b.passed.length : 0;
+      const batchTotal = b.words.length;
+      const deckPos = activeDeck.findIndex(e => DICT[e.item[0]][0] === word);
+      const posStr = deckPos >= 0 ? ('第 ' + (deckPos + 1) + '/' + activeDeck.length + ' 位 · ') : '';
+      document.getElementById('progressText').textContent =
+        posStr + '本组 ' + doneInBatch + ' / ' + batchTotal + ' ' + UNIT;
+      const pct = batchTotal > 0 ? Math.min(100, ((doneInBatch + 0.15) / batchTotal) * 100) : 0;
       document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
     } else if (state.filter === 'todo' && getTodayGoalTotal() > 0) {
       state.cursors[getCursorKey()] = word;
@@ -5849,7 +6213,164 @@ const DATA = {
       commitLearnStage1(choice);
       return;
     }
+    if (isSingleStageBatchActive()) {
+      commitSingleStageBatch(choice);
+      return;
+    }
     commitSpeedOrFilterDecision(choice);
+  }
+
+  function commitSingleStageBatch(choice) {
+    const isStar = isStarBatchActive();
+    const b = isStar ? state.starBatch : state.speedBatch;
+    if (!b || !b.queue || b.queue.length === 0) return;
+    const word = b.queue[0];
+    const snap = (pendingSnapshot && pendingSnapshot.word === word)
+      ? pendingSnapshot
+      : {
+          word,
+          prevKnown: !!state.known[word],
+          prevStar: !!state.star[word],
+          prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null
+        };
+    pendingSnapshot = null;
+
+    singleBatchHistoryStack.push({
+      kind: isStar ? 'star' : 'speed',
+      word,
+      prevBatch: JSON.parse(JSON.stringify(b)),
+      prevKnown: Object.assign({}, state.known),
+      prevSrsWord: snap.prevSrs,
+      prevDailyLearned: JSON.parse(JSON.stringify(state.dailyLearned)),
+      prevStarCursor: state.cursors[STAR_CURSOR_KEY] || ''
+    });
+    if (singleBatchHistoryStack.length > 80) singleBatchHistoryStack.shift();
+
+    b.queue.shift();
+    if (!Array.isArray(b.passed)) b.passed = [];
+    if (!Array.isArray(b.retryQueue)) b.retryQueue = [];
+    if (!b.firstHard || typeof b.firstHard !== 'object') b.firstHard = {};
+    if (!b.firstFuzzy || typeof b.firstFuzzy !== 'object') b.firstFuzzy = {};
+
+    let toastMsg = '';
+    const stillStarred = !isStar || !!state.star[word];
+
+    if (choice === 'easy') {
+      const wasKnownNow = !!state.known[word];
+      state.known[word] = 1;
+      if (!isStar && !wasKnownNow) recordLearnedToday(word);
+      if (b.firstHard[word]) {
+        scheduleInitialSrs(word, 'hard');
+      } else if (b.firstFuzzy[word]) {
+        scheduleInitialSrs(word, 'fuzzy');
+      } else {
+        scheduleInitialSrs(word, 'easy');
+      }
+      if (stillStarred) {
+        if (!b.passed.includes(word)) b.passed.push(word);
+      } else {
+        b.words = b.words.filter(w => w !== word);
+        b.passed = b.passed.filter(w => w !== word);
+      }
+    } else if (choice === 'fuzzy') {
+      b.firstFuzzy[word] = 1;
+      scheduleInitialSrs(word, 'fuzzy');
+      if (stillStarred) {
+        b.retryQueue.push(word);
+        toastMsg = '已记为模糊：本组末尾将再次巩固，明天安排复习';
+      } else {
+        b.words = b.words.filter(w => w !== word);
+        b.passed = b.passed.filter(w => w !== word);
+      }
+    } else {
+      b.firstHard[word] = 1;
+      delete state.known[word];
+      scheduleInitialSrs(word, 'hard');
+      if (stillStarred) {
+        b.retryQueue.push(word);
+        toastMsg = '已记为不认识：本组末尾将再次出现，明天安排复习';
+      } else {
+        b.words = b.words.filter(w => w !== word);
+        b.passed = b.passed.filter(w => w !== word);
+      }
+    }
+
+    if (b.queue.length === 0) {
+      if (b.retryQueue.length > 0) {
+        b.round = (b.round || 1) + 1;
+        b.queue = b.retryQueue.slice();
+        b.retryQueue = [];
+        toastMsg = '🔄 第 ' + b.round + ' 轮巩固：本组还有 ' + b.queue.length + ' ' + UNIT + '未过关' + ITEM_NAME;
+      } else {
+        const finishedCount = b.words.length;
+        if (!isStar) {
+          state.speedBatch = null;
+          persist();
+          rebuildDeck(false);
+          updateCountsOnly();
+          if (isTodayGoalReached()) {
+            toastMsg = '🎉 今日速刷计划已完成（' + getTodayLearnedCount() + '/' + getTodayGoalTotal() + ' ' + UNIT + '）！';
+          } else if (activeDeck.length === 0) {
+            toastMsg = '🏆 本组 ' + finishedCount + ' ' + UNIT + '过关，全词库已完成！';
+          } else {
+            ensureSpeedBatch();
+            toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '全部过关！开始下一组';
+          }
+          resetCardPhase();
+          render();
+          if (toastMsg) showToast(toastMsg);
+          speakCurrentCardIfAuto(false);
+          return;
+        } else {
+          const prevNextWord = b.nextWord || '';
+          const prevLastWord = b.words.length > 0 ? b.words[b.words.length - 1] : '';
+          state.starBatch = null;
+          rebuildDeck(false);
+          updateCountsOnly();
+          if (activeDeck.length === 0) {
+            delete state.cursors[STAR_CURSOR_KEY];
+            persist();
+          } else {
+            let nextStartWord = '';
+            let wrapped = false;
+            if (prevNextWord && activeDeck.some(e => DICT[e.item[0]][0] === prevNextWord)) {
+              nextStartWord = prevNextWord;
+            } else if (prevLastWord) {
+              const lastPos = activeDeck.findIndex(e => DICT[e.item[0]][0] === prevLastWord);
+              if (lastPos >= 0 && lastPos + 1 < activeDeck.length) {
+                nextStartWord = DICT[activeDeck[lastPos + 1].item[0]][0];
+              }
+            }
+            if (!nextStartWord) {
+              nextStartWord = DICT[activeDeck[0].item[0]][0];
+              wrapped = true;
+            }
+            const nextB = ensureStarBatch(nextStartWord);
+            const nextStartIdx = activeDeck.findIndex(e => DICT[e.item[0]][0] === nextStartWord);
+            if (wrapped) {
+              toastMsg = '🎉 整本生词本已刷完一轮！从第 1 位开始新一轮';
+            } else {
+              toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '全部过关！开始下一组（第 ' + (nextStartIdx + 1) + '–' + (nextStartIdx + nextB.words.length) + ' 位）';
+            }
+          }
+          resetCardPhase();
+          render();
+          if (toastMsg) showToast(toastMsg);
+          speakCurrentCardIfAuto(false);
+          return;
+        }
+      }
+    }
+
+    if (isStar && state.starBatch && state.starBatch.queue.length > 0) {
+      state.cursors[STAR_CURSOR_KEY] = state.starBatch.queue[0];
+    }
+    persist();
+    resetCardPhase();
+    updateCountsOnly();
+    render();
+    if (toastMsg) showToast(toastMsg);
+    speakCurrentCardIfAuto(false);
   }
 
   function commitReviewDecision(choice) {
@@ -6169,6 +6690,510 @@ const DATA = {
       return;
     }
 
+    if (isSingleStageBatchActive()) {
+      commitSingleStageBatch(choice);
+      return;
+    }
+    commitSpeedOrFilterDecision(choice);
+  }
+
+  function commitSingleStageBatch(choice) {
+    const isStar = isStarBatchActive();
+    const b = isStar ? state.starBatch : state.speedBatch;
+    if (!b || !b.queue || b.queue.length === 0) return;
+    const word = b.queue[0];
+    const snap = (pendingSnapshot && pendingSnapshot.word === word)
+      ? pendingSnapshot
+      : {
+          word,
+          prevKnown: !!state.known[word],
+          prevStar: !!state.star[word],
+          prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null
+        };
+    pendingSnapshot = null;
+
+    singleBatchHistoryStack.push({
+      kind: isStar ? 'star' : 'speed',
+      word,
+      prevBatch: JSON.parse(JSON.stringify(b)),
+      prevKnown: Object.assign({}, state.known),
+      prevSrsWord: snap.prevSrs,
+      prevDailyLearned: JSON.parse(JSON.stringify(state.dailyLearned)),
+      prevStarCursor: state.cursors[STAR_CURSOR_KEY] || ''
+    });
+    if (singleBatchHistoryStack.length > 80) singleBatchHistoryStack.shift();
+
+    b.queue.shift();
+    if (!Array.isArray(b.passed)) b.passed = [];
+    if (!Array.isArray(b.retryQueue)) b.retryQueue = [];
+    if (!b.firstHard || typeof b.firstHard !== 'object') b.firstHard = {};
+    if (!b.firstFuzzy || typeof b.firstFuzzy !== 'object') b.firstFuzzy = {};
+
+    let toastMsg = '';
+    const stillStarred = !isStar || !!state.star[word];
+
+    if (choice === 'easy') {
+      const wasKnownNow = !!state.known[word];
+      state.known[word] = 1;
+      if (!isStar && !wasKnownNow) recordLearnedToday(word);
+      if (b.firstHard[word]) {
+        scheduleInitialSrs(word, 'hard');
+      } else if (b.firstFuzzy[word]) {
+        scheduleInitialSrs(word, 'fuzzy');
+      } else {
+        scheduleInitialSrs(word, 'easy');
+      }
+      if (stillStarred) {
+        if (!b.passed.includes(word)) b.passed.push(word);
+      } else {
+        b.words = b.words.filter(w => w !== word);
+        b.passed = b.passed.filter(w => w !== word);
+      }
+    } else if (choice === 'fuzzy') {
+      b.firstFuzzy[word] = 1;
+      scheduleInitialSrs(word, 'fuzzy');
+      if (stillStarred) {
+        b.retryQueue.push(word);
+        toastMsg = '已记为模糊：本组末尾将再次巩固，明天安排复习';
+      } else {
+        b.words = b.words.filter(w => w !== word);
+        b.passed = b.passed.filter(w => w !== word);
+      }
+    } else {
+      b.firstHard[word] = 1;
+      delete state.known[word];
+      scheduleInitialSrs(word, 'hard');
+      if (stillStarred) {
+        b.retryQueue.push(word);
+        toastMsg = '已记为不认识：本组末尾将再次出现，明天安排复习';
+      } else {
+        b.words = b.words.filter(w => w !== word);
+        b.passed = b.passed.filter(w => w !== word);
+      }
+    }
+
+    if (b.queue.length === 0) {
+      if (b.retryQueue.length > 0) {
+        b.round = (b.round || 1) + 1;
+        b.queue = b.retryQueue.slice();
+        b.retryQueue = [];
+        toastMsg = '🔄 第 ' + b.round + ' 轮巩固：本组还有 ' + b.queue.length + ' ' + UNIT + '未过关' + ITEM_NAME;
+      } else {
+        const finishedCount = b.words.length;
+        if (!isStar) {
+          state.speedBatch = null;
+          persist();
+          rebuildDeck(false);
+          updateCountsOnly();
+          if (isTodayGoalReached()) {
+            toastMsg = '🎉 今日速刷计划已完成（' + getTodayLearnedCount() + '/' + getTodayGoalTotal() + ' ' + UNIT + '）！';
+          } else if (activeDeck.length === 0) {
+            toastMsg = '🏆 本组 ' + finishedCount + ' ' + UNIT + '过关，全词库已完成！';
+          } else {
+            ensureSpeedBatch();
+            toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '全部过关！开始下一组';
+          }
+          resetCardPhase();
+          render();
+          if (toastMsg) showToast(toastMsg);
+          speakCurrentCardIfAuto(false);
+          return;
+        } else {
+          const prevNextWord = b.nextWord || '';
+          const prevLastWord = b.words.length > 0 ? b.words[b.words.length - 1] : '';
+          state.starBatch = null;
+          rebuildDeck(false);
+          updateCountsOnly();
+          if (activeDeck.length === 0) {
+            delete state.cursors[STAR_CURSOR_KEY];
+            persist();
+          } else {
+            let nextStartWord = '';
+            let wrapped = false;
+            if (prevNextWord && activeDeck.some(e => DICT[e.item[0]][0] === prevNextWord)) {
+              nextStartWord = prevNextWord;
+            } else if (prevLastWord) {
+              const lastPos = activeDeck.findIndex(e => DICT[e.item[0]][0] === prevLastWord);
+              if (lastPos >= 0 && lastPos + 1 < activeDeck.length) {
+                nextStartWord = DICT[activeDeck[lastPos + 1].item[0]][0];
+              }
+            }
+            if (!nextStartWord) {
+              nextStartWord = DICT[activeDeck[0].item[0]][0];
+              wrapped = true;
+            }
+            const nextB = ensureStarBatch(nextStartWord);
+            const nextStartIdx = activeDeck.findIndex(e => DICT[e.item[0]][0] === nextStartWord);
+            if (wrapped) {
+              toastMsg = '🎉 整本生词本已刷完一轮！从第 1 位开始新一轮';
+            } else {
+              toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '全部过关！开始下一组（第 ' + (nextStartIdx + 1) + '–' + (nextStartIdx + nextB.words.length) + ' 位）';
+            }
+          }
+          resetCardPhase();
+          render();
+          if (toastMsg) showToast(toastMsg);
+          speakCurrentCardIfAuto(false);
+          return;
+        }
+      }
+    }
+
+    if (isStar && state.starBatch && state.starBatch.queue.length > 0) {
+      state.cursors[STAR_CURSOR_KEY] = state.starBatch.queue[0];
+    }
+    persist();
+    resetCardPhase();
+    updateCountsOnly();
+    render();
+    if (toastMsg) showToast(toastMsg);
+    speakCurrentCardIfAuto(false);
+  }
+
+  function commitReviewDecision(choice) {
+    if (reviewQueue.length === 0) return;
+    const word = reviewQueue[0];
+    const snap = (pendingSnapshot && pendingSnapshot.word === word)
+      ? pendingSnapshot
+      : { word, prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null };
+    pendingSnapshot = null;
+
+    reviewHistoryStack.push({
+      word,
+      prevQueue: reviewQueue.slice(),
+      prevSrs: snap.prevSrs,
+      prevFailed: Object.assign({}, reviewSessionFailed),
+      prevFuzzy: Object.assign({}, reviewSessionFuzzy)
+    });
+    if (reviewHistoryStack.length > 60) reviewHistoryStack.shift();
+
+    const res = applyReviewResult(word, choice);
+    reviewQueue.shift();
+    if (res.requeueToday) {
+      // Re-insert toward end of today's review queue (at least 2 cards later if possible)
+      reviewQueue.push(word);
+    }
+    persist();
+    resetCardPhase();
+    render();
+    if (res.msg) showToast(res.msg);
+    speakCurrentCardIfAuto(false);
+  }
+
+  function commitLearnStage1(choice) {
+    const b = state.learnBatch;
+    if (!b || !b.queue || b.queue.length === 0) return;
+    const word = b.queue[0];
+    const snap = (pendingSnapshot && pendingSnapshot.word === word)
+      ? pendingSnapshot
+      : { word, prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null };
+    pendingSnapshot = null;
+
+    learnHistoryStack.push({
+      word,
+      prevBatch: JSON.parse(JSON.stringify(b)),
+      prevKnown: Object.assign({}, state.known),
+      prevSrsWord: snap.prevSrs
+    });
+    if (learnHistoryStack.length > 80) learnHistoryStack.shift();
+
+    b.queue.shift();
+    if (b.round === 1) {
+      if (choice === 'easy') {
+        if (!b.passedStage1.includes(word)) b.passedStage1.push(word);
+      } else if (choice === 'fuzzy') {
+        b.firstFuzzy[word] = 1;
+        b.retryQueue.push(word);
+      } else {
+        b.firstHard[word] = 1;
+        scheduleInitialSrs(word, 'hard');
+        b.retryQueue.push(word);
+      }
+    } else {
+      // Round >= 2: 认识 or 模糊 passes Stage 1! Only 不认识 keeps looping!
+      if (choice === 'easy' || choice === 'fuzzy') {
+        if (choice === 'fuzzy') b.firstFuzzy[word] = 1;
+        if (!b.passedStage1.includes(word)) b.passedStage1.push(word);
+      } else {
+        b.firstHard[word] = 1;
+        scheduleInitialSrs(word, 'hard');
+        b.retryQueue.push(word);
+      }
+    }
+
+    let toastMsg = '';
+    if (b.queue.length === 0) {
+      if (b.retryQueue.length > 0) {
+        b.round += 1;
+        b.queue = b.retryQueue.slice();
+        b.retryQueue = [];
+        toastMsg = '🔄 第一关第 ' + b.round + ' 轮：巩固 ' + b.queue.length + ' ' + UNIT + '未过关' + ITEM_NAME;
+      } else {
+        b.stage = 2;
+        b.queue = b.passedStage1.slice();
+        b.passedStage1 = [];
+        b.retryQueue = [];
+        toastMsg = '🎯 第一关完成！进入第二关（看中文回想英文）';
+      }
+    }
+
+    persist();
+    resetCardPhase();
+    render();
+    if (toastMsg) showToast(toastMsg);
+    speakCurrentCardIfAuto(false);
+  }
+
+  function commitLearnStage2(passed) {
+    const b = state.learnBatch;
+    if (!b || !b.queue || b.queue.length === 0) return;
+    const word = b.queue[0];
+    const snap = (pendingSnapshot && pendingSnapshot.word === word)
+      ? pendingSnapshot
+      : { word, prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null };
+    pendingSnapshot = null;
+
+    learnHistoryStack.push({
+      word,
+      prevBatch: JSON.parse(JSON.stringify(b)),
+      prevKnown: Object.assign({}, state.known),
+      prevSrsWord: snap.prevSrs
+    });
+    if (learnHistoryStack.length > 80) learnHistoryStack.shift();
+
+    b.queue.shift();
+    if (passed) {
+      if (!b.passedStage2.includes(word)) b.passedStage2.push(word);
+    } else {
+      b.firstHard[word] = 1;
+      scheduleInitialSrs(word, 'hard');
+      b.retryQueue.push(word);
+    }
+
+    let toastMsg = '';
+    if (b.queue.length === 0) {
+      if (b.retryQueue.length > 0) {
+        // Failed words in Stage 2 return to Stage 1 from scratch!
+        b.stage = 1;
+        b.round = 1;
+        b.queue = b.retryQueue.slice();
+        b.retryQueue = [];
+        toastMsg = '🔁 ' + b.queue.length + ' ' + UNIT + '未通过第二关，已回到第一关重新开始';
+      } else {
+        // Entire 10-word micro-group passed BOTH stages!
+        let tomorrowCnt = 0;
+        for (const w of b.words) {
+          state.known[w] = 1;
+          recordLearnedToday(w);
+          if (b.firstHard[w]) {
+            scheduleInitialSrs(w, 'hard');
+            tomorrowCnt++;
+          } else if (b.firstFuzzy[w]) {
+            scheduleInitialSrs(w, 'fuzzy');
+            tomorrowCnt++;
+          } else {
+            scheduleInitialSrs(w, 'easy');
+          }
+        }
+        const finishedCount = b.words.length;
+        state.learnBatch = null;
+        persist();
+        rebuildDeck(false);
+        updateCountsOnly();
+
+        if (isTodayGoalReached()) {
+          toastMsg = '🎉 今日新学计划已完成（' + getTodayLearnedCount() + '/' + getTodayGoalTotal() + ' ' + UNIT + '）！';
+        } else if (activeDeck.length === 0) {
+          toastMsg = '🏆 本组 ' + finishedCount + ' ' + UNIT + '通关，全词库已完成！';
+        } else {
+          ensureLearnBatch();
+          toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '两关全过！' + (tomorrowCnt > 0 ? ('其中 ' + tomorrowCnt + ' ' + UNIT + '已排入明天复习') : '开始下一小组');
+        }
+
+        resetCardPhase();
+        render();
+        if (toastMsg) showToast(toastMsg);
+        speakCurrentCardIfAuto(false);
+        return;
+      }
+    }
+
+    persist();
+    resetCardPhase();
+    render();
+    if (toastMsg) showToast(toastMsg);
+    speakCurrentCardIfAuto(false);
+  }
+
+  function commitSpeedOrFilterDecision(markType) {
+    if (activeDeck.length === 0) return;
+    const entry = activeDeck[state.idx];
+    const word = DICT[entry.item[0]][0];
+    const prevGroup = state.group;
+    const snap = (pendingSnapshot && pendingSnapshot.word === word)
+      ? pendingSnapshot
+      : {
+          word,
+          prevKnown: !!state.known[word],
+          prevStar: !!state.star[word],
+          prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null
+        };
+    pendingSnapshot = null;
+
+    historyStack.push({
+      word,
+      prevKnown: snap.prevKnown,
+      prevStar: snap.prevStar,
+      prevSrs: snap.prevSrs,
+      prevGroup
+    });
+    if (historyStack.length > 60) historyStack.shift();
+
+    let autoAdvancedMsg = '';
+
+    if (markType === 'easy') {
+      const wasKnownNow = !!state.known[word];
+      state.known[word] = 1;
+      if (!wasKnownNow && state.filter === 'todo') recordLearnedToday(word);
+      if (speedSessionFailed[word]) {
+        scheduleInitialSrs(word, 'hard');
+      } else if (speedSessionFuzzy[word]) {
+        scheduleInitialSrs(word, 'fuzzy');
+      } else {
+        scheduleInitialSrs(word, 'easy');
+      }
+      if (!wasKnownNow) baseRangeStats.known++;
+      if (state.filter === 'todo') {
+        activeDeck.splice(state.idx, 1);
+        if (state.idx >= activeDeck.length) state.idx = 0;
+      } else if (state.filter === 'star') {
+        if (!state.star[word]) {
+          activeDeck.splice(state.idx, 1);
+          if (state.idx >= activeDeck.length) state.idx = 0;
+        } else {
+          state.idx = (state.idx + 1) % activeDeck.length;
+        }
+      } else {
+        state.idx = (state.idx + 1) % activeDeck.length;
+      }
+      persist();
+
+      if (state.filter === 'todo' && isTodayGoalReached()) {
+        autoAdvancedMsg = '🎉 今日新学计划已完成（' + getTodayLearnedCount() + '/' + getTodayGoalTotal() + ' ' + UNIT + '）！';
+      }
+    } else if (markType === 'fuzzy') {
+      speedSessionFuzzy[word] = true;
+      scheduleInitialSrs(word, 'fuzzy');
+      persist();
+      state.idx = (state.idx + 1) % activeDeck.length;
+      autoAdvancedMsg = '已记为模糊：本轮继续巩固，明天安排复习';
+    } else {
+      // hard
+      speedSessionFailed[word] = true;
+      const wasKnownNow = !!state.known[word];
+      delete state.known[word];
+      scheduleInitialSrs(word, 'hard');
+      persist();
+      if (state.filter === 'known') {
+        activeDeck.splice(state.idx, 1);
+        if (wasKnownNow && baseRangeStats.known > 0) baseRangeStats.known--;
+        if (state.idx >= activeDeck.length) state.idx = 0;
+        autoAdvancedMsg = '已将「' + word + '」移出已斩，并安排明天复习';
+      } else if (state.filter === 'star' && !state.star[word]) {
+        activeDeck.splice(state.idx, 1);
+        if (state.idx >= activeDeck.length) state.idx = 0;
+      } else {
+        if (wasKnownNow && baseRangeStats.known > 0) baseRangeStats.known--;
+        state.idx = (state.idx + 1) % activeDeck.length;
+        autoAdvancedMsg = '已触发明天复习，本轮末尾会再次出现';
+      }
+    }
+
+    resetCardPhase();
+    updateCountsOnly();
+    render();
+    if (autoAdvancedMsg) showToast(autoAdvancedMsg);
+    speakCurrentCardIfAuto(false);
+  }
+
+  function stepPrev() {
+    const entry = getCurrentCardEntry();
+    // If currently in detail of an uncommitted card, revert pending change and return to recall view
+    if (state.phase === 'detail' && state.detailIntent && state.detailIntent !== 'peek' && entry) {
+      const curWord = DICT[entry.item[0]][0];
+      if (pendingSnapshot && pendingSnapshot.word === curWord) {
+        if (pendingSnapshot.prevSrs) state.srs[curWord] = pendingSnapshot.prevSrs;
+        else delete state.srs[curWord];
+        if (pendingSnapshot.prevKnown) state.known[curWord] = 1; else delete state.known[curWord];
+        if (pendingSnapshot.prevStar) state.star[curWord] = 1; else delete state.star[curWord];
+        pendingSnapshot = null;
+        persist();
+        updateCountsOnly();
+      }
+      state.phase = 'recall';
+      state.detailIntent = null;
+      renderCard();
+      return;
+    }
+
+    if (isReviewActive()) {
+      if (reviewHistoryStack.length === 0) { showToast('没有可撤销的上一步'); return; }
+      const last = reviewHistoryStack.pop();
+      reviewQueue = last.prevQueue;
+      if (last.prevSrs) state.srs[last.word] = last.prevSrs; else delete state.srs[last.word];
+      reviewSessionFailed = last.prevFailed;
+      reviewSessionFuzzy = last.prevFuzzy;
+      persist();
+      resetCardPhase();
+      render();
+      showToast('已撤销：' + last.word);
+      speakCurrentCardIfAuto(false);
+      return;
+    }
+
+    if (isLearnTwoStageActive()) {
+      if (learnHistoryStack.length === 0) { showToast('没有可撤销的上一步'); return; }
+      const last = learnHistoryStack.pop();
+      state.learnBatch = last.prevBatch;
+      state.known = last.prevKnown;
+      if (last.prevSrsWord) state.srs[last.word] = last.prevSrsWord; else delete state.srs[last.word];
+      persist();
+      rebuildDeck(false);
+      updateCountsOnly();
+      resetCardPhase();
+      render();
+      showToast('已撤销：' + last.word);
+      speakCurrentCardIfAuto(false);
+      return;
+    }
+
+    if (isSingleStageBatchActive()) {
+      const expectKind = isStarBatchActive() ? 'star' : 'speed';
+      if (singleBatchHistoryStack.length === 0 || singleBatchHistoryStack[singleBatchHistoryStack.length - 1].kind !== expectKind) {
+        showToast('没有可撤销的上一步');
+        return;
+      }
+      const last = singleBatchHistoryStack.pop();
+      if (expectKind === 'star') {
+        state.starBatch = last.prevBatch;
+        if (last.prevStarCursor) state.cursors[STAR_CURSOR_KEY] = last.prevStarCursor;
+        else delete state.cursors[STAR_CURSOR_KEY];
+      } else {
+        state.speedBatch = last.prevBatch;
+      }
+      state.known = last.prevKnown;
+      if (last.prevDailyLearned) state.dailyLearned = last.prevDailyLearned;
+      if (last.prevSrsWord) state.srs[last.word] = last.prevSrsWord; else delete state.srs[last.word];
+      persist();
+      rebuildDeck(false);
+      updateCountsOnly();
+      resetCardPhase();
+      render();
+      showToast('已撤销：' + last.word);
+      speakCurrentCardIfAuto(false);
+      return;
+    }
+
     if (historyStack.length > 0) {
       const last = historyStack.pop();
       if (last.prevGroup && last.prevGroup !== state.group) {
@@ -6345,15 +7370,20 @@ const DATA = {
     if (!word || !state.star[word]) return;
     batchMode = false;
     selectedStars.clear();
+    const keepUnfinishedBatch = !!(isResume && !starOrderDirty && state.starBatch && Array.isArray(state.starBatch.queue) && state.starBatch.queue[0] === word);
     starOrderDirty = false;
     state.filter = 'star';
     state.view = 'card';
     if (state.shuffle) state.shuffle = false;
     state.cursors[getCursorKey()] = word;
-    persist();
+    if (!keepUnfinishedBatch) {
+      state.starBatch = null;
+    }
+    singleBatchHistoryStack = [];
     rebuildDeck(false);
     const foundIdx = activeDeck.findIndex(e => DICT[e.item[0]][0] === word);
     if (foundIdx >= 0) state.idx = foundIdx;
+    ensureStarBatch(keepUnfinishedBatch ? null : word);
     resetCardPhase();
     render();
     speakCurrentCardIfAuto(false);
@@ -6698,7 +7728,7 @@ const DATA = {
         const curE = getCurrentCardEntry();
         const curWord = curE ? DICT[curE.item[0]][0] : null;
         rebuildDeck(true);
-        if (isLearnTwoStageActive()) ensureLearnBatch();
+        ensureActiveMicroBatch();
         const afterE = getCurrentCardEntry();
         const stillSame = curWord && afterE && DICT[afterE.item[0]][0] === curWord;
         if (stillSame) {
@@ -7540,7 +8570,7 @@ const DATA = {
     });
     document.getElementById('bookModeHintText').textContent = APP_MODE === 'learn'
       ? '10 词小组两关精学（英译中 → 中译英）+ 动态多轮复习'
-      : '极速刷词过关 + 动态多轮复习（无两关考核）';
+      : '10 词小组单关速刷（错词本组末巩固）+ 动态多轮复习';
     document.getElementById('planModeFooterLabel').textContent =
       state.dailyTarget > 0 ? ('每日新学' + state.dailyTarget + UNIT) : '每日自由学';
 
@@ -7677,6 +8707,7 @@ const DATA = {
     state.dailyTarget = nextTarget;
     ensureDailyBucket().extra = 0;
     state.learnBatch = null;
+    state.speedBatch = null;
     persist();
     closePlanTargetModal();
     renderBookModal();
@@ -7801,12 +8832,13 @@ const DATA = {
     if (state.view === 'card' && state.filter === 'star' && starOrderDirty) {
       starOrderDirty = false;
       state.idx = 0;
+      state.starBatch = null;
       delete state.cursors[getCursorKey()];
       rebuildDeck(false);
     } else {
       rebuildDeck(true);
     }
-    if (isLearnTwoStageActive()) ensureLearnBatch();
+    ensureActiveMicroBatch();
     render();
     if (state.view === 'card') speakCurrentCardIfAuto(false);
   });
@@ -8313,10 +9345,12 @@ const DATA = {
         }
         state.group = 'all';
         state.learnBatch = null;
+        state.speedBatch = null;
+        state.starBatch = null;
         persist();
         buildGroupSelect();
         rebuildDeck(false);
-        if (isLearnTwoStageActive()) ensureLearnBatch();
+        ensureActiveMicroBatch();
         render();
         document.getElementById('importCodeInput').value = '';
         modal.classList.remove('open');
@@ -8343,6 +9377,7 @@ const DATA = {
       alert('未识别到有效的词库' + ITEM_NAME + '，请检查粘贴内容是否为 JSON 迁移码或每行一个英文' + ITEM_NAME + '。');
       return;
     }
+    syncStarOrder();
     persist();
     buildGroupSelect();
     rebuildDeck(false);
@@ -8417,10 +9452,11 @@ const DATA = {
       }
     }
     state.learnBatch = null;
+    state.speedBatch = null;
     persist();
     buildGroupSelect();
     rebuildDeck(false);
-    if (isLearnTwoStageActive()) ensureLearnBatch();
+    ensureActiveMicroBatch();
     render();
     modal.classList.remove('open');
     showToast('已补录 ' + marked + ' ' + UNIT + '为已斩' + (skipped ? '（跳过生词 ' + skipped + ' ' + UNIT + '）' : ''), () => {
@@ -8428,17 +9464,18 @@ const DATA = {
         if (item.prevKnown) state.known[item.w] = 1; else delete state.known[item.w];
       }
       state.learnBatch = null;
+      state.speedBatch = null;
       persist();
       buildGroupSelect();
       rebuildDeck(false);
-      if (isLearnTwoStageActive()) ensureLearnBatch();
+      ensureActiveMicroBatch();
       render();
     });
   });
 
   // Reset ONLY affects current mode & current book!
   document.getElementById('resetBtn').addEventListener('click', () => {
-    if (confirm('确定要清空「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」的所有已斩、复习计划和生词本记录吗？\n（仅影响当前模式的当前词书，不影响另一模式、其他词书及全局签到记录）')) {
+    if (confirm('确定要清空「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」的已斩与复习计划，以及本词书共用的生词本记录吗？\n（生词本在学习/速刷模式间共用，会同步清空；不影响另一模式的已斩/复习、其他词书及全局签到记录）')) {
       state.known = {};
       state.star = {};
       state.starOrder = [];
@@ -8446,8 +9483,11 @@ const DATA = {
       state.srs = {};
       state.dailyLearned = { date: getTodayStr(), words: {}, extra: 0 };
       state.learnBatch = null;
+      state.speedBatch = null;
+      state.starBatch = null;
       historyStack = [];
       learnHistoryStack = [];
+      singleBatchHistoryStack = [];
       reviewHistoryStack = [];
       reviewQueue = [];
       reviewSessionFailed = {};
@@ -8460,7 +9500,7 @@ const DATA = {
       persist();
       buildGroupSelect();
       rebuildDeck(false);
-      if (isLearnTwoStageActive()) ensureLearnBatch();
+      ensureActiveMicroBatch();
       render();
       modal.classList.remove('open');
       showToast('已清空「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」记录');
@@ -8575,6 +9615,13 @@ const DATA = {
     renderAvatarUI();
     ensureDailyBucket();
     state.checkins = loadSharedCheckins(state.checkins);
+    if (reloadSharedStarFromStorage()) {
+      updateCountsOnly();
+      if (currentScreen === 'study' && state.filter === 'star') {
+        rebuildDeck(true);
+        render();
+      }
+    }
     if (bookModalEl.classList.contains('open')) renderBookModal();
     if (currentScreen === 'cover') renderCover();
   }
@@ -8588,6 +9635,16 @@ const DATA = {
   window.addEventListener('storage', (e) => {
     if (e.key === HOME_THEME_KEY || e.key === STORE_KEY) { applyTheme(); syncThemePillUI(); }
     if (e.key === AVATAR_KEY) renderAvatarUI();
+    if (e.key === STAR_SHARED_KEY) {
+      if (reloadSharedStarFromStorage()) {
+        updateCountsOnly();
+        if (currentScreen === 'cover') renderCover();
+        else if (currentScreen === 'study' && state.filter === 'star') {
+          rebuildDeck(true);
+          render();
+        }
+      }
+    }
     if (e.key === CHECKIN_SHARED_KEY) {
       state.checkins = loadSharedCheckins(state.checkins);
       if (currentScreen === 'cover') renderCover();
