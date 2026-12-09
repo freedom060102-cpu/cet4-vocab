@@ -4027,12 +4027,91 @@ const DATA = {
     const dd = String(d.getDate()).padStart(2, '0');
     return mm + '/' + dd + ' ' + days[d.getDay()];
   }
-  function getTimeOfDayTheme() {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 12) return { bg: './bg-morning.jpg', label: '晨光' };
-    if (h >= 12 && h < 18) return { bg: './bg-noon.jpg', label: '晴昼' };
-    return { bg: './bg-night.jpg', label: '星夜' };
+  const COVER_BG_LAST_KEY = 'vocab_last_cover_bg_idx';
+  const COVER_WALLPAPERS = [
+    { bg: './bg/bg-01.jpg', label: '富士山 · 樱花' },
+    { bg: './bg/bg-02.jpg', label: '箱根 · 湖中鸟居' },
+    { bg: './bg/bg-03.jpg', label: '京都 · 山林鸟居' },
+    { bg: './bg/bg-04.jpg', label: '京都 · 秋叶古寺' },
+    { bg: './bg/bg-05.jpg', label: '河口湖 · 富士雪影' },
+    { bg: './bg/bg-06.jpg', label: '京都 · 枯山水' },
+    { bg: './bg/bg-07.jpg', label: '岚山 · 雨后竹林' },
+    { bg: './bg/bg-08.jpg', label: '熊野 · 杉林神社' },
+    { bg: './bg/bg-09.jpg', label: '白川乡 · 冬夜雪村' },
+    { bg: './bg/bg-10.jpg', label: '京都 · 雨夜二年坂' },
+    { bg: './bg/bg-11.jpg', label: '奈良 · 银杏小鹿' },
+    { bg: './bg/bg-12.jpg', label: '镰仓 · 湘南电车' },
+    { bg: './bg/bg-13.jpg', label: '旧金山 · 金门大桥' },
+    { bg: './bg/bg-14.jpg', label: '旧金山 · 叮当车' },
+    { bg: './bg/bg-15.jpg', label: '纽约 · 布鲁克林大桥' },
+    { bg: './bg/bg-16.jpg', label: '黄石 · 大棱镜温泉' },
+    { bg: './bg/bg-17.jpg', label: '亚利桑那 · 大峡谷' },
+    { bg: './bg/bg-18.jpg', label: '加州 · 优胜美地' },
+    { bg: './bg/bg-19.jpg', label: '犹他 · 纪念碑谷' },
+    { bg: './bg/bg-20.jpg', label: '加州 · 一号公路' },
+    { bg: './bg/bg-21.jpg', label: '缅因 · 海岬灯塔' },
+    { bg: './bg/bg-22.jpg', label: '蒙大拿 · 冰川公园' },
+    { bg: './bg/bg-23.jpg', label: '纽约 · 中央公园' },
+    { bg: './bg/bg-24.jpg', label: '纽约 · 帝国大厦' },
+    { bg: './bg/bg-25.jpg', label: '纽约 · 苏豪石板街' },
+    { bg: './bg/bg-26.jpg', label: '旧金山 · 阿拉莫广场' },
+    { bg: './bg/bg-27.jpg', label: '旧金山 · 双子峰夜景' }
+  ];
+  let currentCoverTheme = null;
+  function pickNextCoverTheme() {
+    const total = COVER_WALLPAPERS.length;
+    let lastIdx = -1;
+    try {
+      const raw = localStorage.getItem(COVER_BG_LAST_KEY);
+      if (raw !== null) {
+        const parsed = parseInt(raw, 10);
+        if (!Number.isNaN(parsed) && parsed >= 0 && parsed < total) lastIdx = parsed;
+      }
+    } catch {}
+    let nextIdx;
+    if (total <= 1) {
+      nextIdx = 0;
+    } else if (lastIdx >= 0) {
+      const r = Math.floor(Math.random() * (total - 1));
+      nextIdx = r >= lastIdx ? r + 1 : r;
+    } else {
+      nextIdx = Math.floor(Math.random() * total);
+    }
+    try { localStorage.setItem(COVER_BG_LAST_KEY, String(nextIdx)); } catch {}
+    currentCoverTheme = COVER_WALLPAPERS[nextIdx];
+    return currentCoverTheme;
   }
+  function getTimeOfDayTheme() {
+    return currentCoverTheme || pickNextCoverTheme();
+  }
+  let coverWasHidden = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      coverWasHidden = true;
+    } else if (document.visibilityState === 'visible' && coverWasHidden) {
+      coverWasHidden = false;
+      pickNextCoverTheme();
+      const coverEl = document.getElementById('coverView');
+      if (coverEl) {
+        const tod = getTimeOfDayTheme();
+        coverEl.style.backgroundImage = "url('" + tod.bg + "')";
+        const lbl = document.getElementById('coverPeriodLabel');
+        if (lbl) lbl.textContent = tod.label;
+      }
+    }
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e && e.persisted) {
+      pickNextCoverTheme();
+      const coverEl = document.getElementById('coverView');
+      if (coverEl) {
+        const tod = getTimeOfDayTheme();
+        coverEl.style.backgroundImage = "url('" + tod.bg + "')";
+        const lbl = document.getElementById('coverPeriodLabel');
+        if (lbl) lbl.textContent = tod.label;
+      }
+    }
+  });
 
   // Load state with one-time inheritance from legacy v1 key; afterwards 100% isolated per mode
   let saved = {};

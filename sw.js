@@ -1,4 +1,5 @@
-const CACHE_NAME = 'cet4-pwa-v26';
+const CACHE_NAME = 'cet4-pwa-v27';
+const BG_CACHE_NAME = 'cet4-bg-v1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -7,9 +8,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './bg-morning.jpg',
-  './bg-noon.jpg',
-  './bg-night.jpg',
+  './bg/bg-01.jpg',
   './avatar-ox.jpg',
   './avatar-elephant.jpg',
   './avatar-bird.jpg',
@@ -34,7 +33,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+        keys.filter((k) => k !== CACHE_NAME && k !== BG_CACHE_NAME).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
@@ -64,6 +63,34 @@ self.addEventListener('fetch', (event) => {
           const cached = await cache.match(req, { ignoreSearch: true });
           if (cached) return cached;
           return cache.match('./index.html') || new Response('Offline', { status: 503, statusText: 'Offline' });
+        }
+      })
+    );
+    return;
+  }
+
+  const isWallpaper = /\/bg\/bg-\d+\.jpg$/i.test(url.pathname);
+  if (isWallpaper) {
+    event.respondWith(
+      caches.open(BG_CACHE_NAME).then(async (bgCache) => {
+        const cached = await bgCache.match(req, { ignoreSearch: true });
+        if (cached) return cached;
+        try {
+          const networkRes = await fetch(req);
+          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
+            bgCache.put(req, networkRes.clone());
+          }
+          return networkRes;
+        } catch {
+          const keys = await bgCache.keys();
+          if (keys.length > 0) {
+            const fallback = await bgCache.match(keys[Math.floor(Math.random() * keys.length)]);
+            if (fallback) return fallback;
+          }
+          const coreCache = await caches.open(CACHE_NAME);
+          const defBg = await coreCache.match('./bg/bg-01.jpg');
+          if (defBg) return defBg;
+          return new Response('Offline', { status: 503, statusText: 'Offline' });
         }
       })
     );
