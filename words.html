@@ -4950,6 +4950,7 @@ const DATA = {
       if (opts.filter) state.filter = opts.filter;
       learnHistoryStack = [];
       singleBatchHistoryStack = [];
+      historyStack = [];
       buildGroupSelect();
       rebuildDeck(false);
       ensureActiveMicroBatch();
@@ -5696,6 +5697,33 @@ const DATA = {
     banner.classList.remove('show');
   }
 
+  function canStepPrevInRound() {
+    if (isReviewActive()) {
+      return reviewHistoryStack.length > 0;
+    }
+    if (isLearnTwoStageActive()) {
+      const b = state.learnBatch;
+      if (!b || learnHistoryStack.length === 0) return false;
+      const last = learnHistoryStack[learnHistoryStack.length - 1];
+      return !!(last && last.prevBatch &&
+        last.prevBatch.stage === b.stage &&
+        last.prevBatch.round === b.round &&
+        last.prevBatch.words && b.words &&
+        last.prevBatch.words[0] === b.words[0]);
+    }
+    if (isSingleStageBatchActive()) {
+      const expectKind = isStarBatchActive() ? 'star' : 'speed';
+      const b = expectKind === 'star' ? state.starBatch : state.speedBatch;
+      if (!b || singleBatchHistoryStack.length === 0) return false;
+      const last = singleBatchHistoryStack[singleBatchHistoryStack.length - 1];
+      return !!(last && last.kind === expectKind && last.prevBatch &&
+        (last.prevBatch.round || 1) === (b.round || 1) &&
+        last.prevBatch.words && b.words &&
+        last.prevBatch.words[0] === b.words[0]);
+    }
+    return state.idx > 0;
+  }
+
   function renderControls() {
     const bar = document.getElementById('cardControls');
     const entry = getCurrentCardEntry();
@@ -5705,19 +5733,25 @@ const DATA = {
         : (isLearnTwoStageActive()
             ? learnHistoryStack.length > 0
             : (isSingleStageBatchActive() ? singleBatchHistoryStack.length > 0 : historyStack.length > 0));
-      bar.innerHTML = '<button class="act-btn btn-undo" id="prevBtn" title="撤销上一步" style="width:100%"' + (canUndo ? '' : ' disabled') + '>↩ 撤销上一步</button>';
+      if (!canUndo) {
+        bar.innerHTML = '';
+        return;
+      }
+      bar.innerHTML = '<button class="act-btn btn-undo" id="prevBtn" title="撤销上一步" style="width:100%">↩ 撤销上一步</button>';
       document.getElementById('prevBtn').addEventListener('click', stepPrev);
       return;
     }
+
+    const showPrevBtn = canStepPrevInRound();
 
     // Stage 2 of Learn mode: ONLY Chinese shown -> √ and ×
     if (isLearnTwoStageActive() && state.learnBatch && state.learnBatch.stage === 2) {
       if (state.phase === 'recall') {
         bar.innerHTML =
-          '<button class="act-btn btn-undo" id="prevBtn" title="撤销上一步">↩</button>' +
+          (showPrevBtn ? '<button class="act-btn btn-undo" id="prevBtn" title="撤销上一步">↩</button>' : '') +
           '<button class="act-btn btn-check-no" id="s2NoBtn" aria-label="不会/选错了">×</button>' +
           '<button class="act-btn btn-check-yes" id="s2YesBtn" aria-label="想起来了/会">√</button>';
-        document.getElementById('prevBtn').addEventListener('click', stepPrev);
+        if (showPrevBtn) document.getElementById('prevBtn').addEventListener('click', stepPrev);
         document.getElementById('s2NoBtn').addEventListener('click', onStage2No);
         document.getElementById('s2YesBtn').addEventListener('click', onStage2Yes);
         return;
@@ -5744,11 +5778,11 @@ const DATA = {
     // Recall phase (Stage 1 Learn / Review / Speed / Star / All): 不认识 / 模糊 / 认识
     if (state.phase === 'recall') {
       bar.innerHTML =
-        '<button class="act-btn btn-undo" id="prevBtn" title="上一个/撤销">↩</button>' +
+        (showPrevBtn ? '<button class="act-btn btn-undo" id="prevBtn" title="上一个/撤销">↩</button>' : '') +
         '<button class="act-btn btn-hard" id="hardBtn">不认识</button>' +
         '<button class="act-btn btn-fuzzy" id="fuzzyBtn">模糊</button>' +
         '<button class="act-btn btn-easy" id="easyBtn">认识</button>';
-      document.getElementById('prevBtn').addEventListener('click', stepPrev);
+      if (showPrevBtn) document.getElementById('prevBtn').addEventListener('click', stepPrev);
       document.getElementById('hardBtn').addEventListener('click', onChooseHard);
       document.getElementById('fuzzyBtn').addEventListener('click', onChooseFuzzy);
       document.getElementById('easyBtn').addEventListener('click', onChooseEasy);
@@ -5793,11 +5827,11 @@ const DATA = {
 
     // Peeked directly (alwaysShow or Space) -> 不认识 / 模糊 / 认识
     bar.innerHTML =
-      '<button class="act-btn btn-undo" id="prevBtn" title="上一个/撤销">↩</button>' +
+      (showPrevBtn ? '<button class="act-btn btn-undo" id="prevBtn" title="上一个/撤销">↩</button>' : '') +
       '<button class="act-btn btn-hard" id="hardBtn">不认识</button>' +
       '<button class="act-btn btn-fuzzy" id="fuzzyBtn">模糊</button>' +
       '<button class="act-btn btn-easy" id="easyBtn">认识</button>';
-    document.getElementById('prevBtn').addEventListener('click', stepPrev);
+    if (showPrevBtn) document.getElementById('prevBtn').addEventListener('click', stepPrev);
     document.getElementById('hardBtn').addEventListener('click', () => commitCurrentDecision('hard'));
     document.getElementById('fuzzyBtn').addEventListener('click', () => commitCurrentDecision('fuzzy'));
     document.getElementById('easyBtn').addEventListener('click', () => commitCurrentDecision('easy'));
@@ -7210,8 +7244,8 @@ const DATA = {
       render();
       showToast('已撤销：' + last.word);
       speakCurrentCardIfAuto(false);
-    } else if (activeDeck.length > 0) {
-      state.idx = (state.idx - 1 + activeDeck.length) % activeDeck.length;
+    } else if (activeDeck.length > 0 && state.idx > 0) {
+      state.idx = state.idx - 1;
       resetCardPhase();
       renderCard();
       speakCurrentCardIfAuto(false);
