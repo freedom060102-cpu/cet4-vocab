@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet4-pwa-v27';
+const CACHE_NAME = 'cet4-pwa-v28';
 const BG_CACHE_NAME = 'cet4-bg-v1';
 const PRECACHE_URLS = [
   './',

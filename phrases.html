@@ -1151,6 +1151,188 @@
     font-size: 13.5px;
     gap: 10px;
   }
+  .settings-stats-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin: 4px 0 14px;
+  }
+  .stats-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px 16px;
+  }
+  [data-theme="dark"] .stats-card {
+    background: #222838;
+    border-color: rgba(255, 255, 255, 0.06);
+  }
+  .stats-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .stats-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.2px;
+  }
+  .stats-overview-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .stats-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .stats-metric-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+  .stats-icon-today { color: #d97706; flex-shrink: 0; }
+  .stats-icon-total { color: #e11d48; flex-shrink: 0; }
+  [data-theme="dark"] .stats-icon-today { color: #eab308; }
+  [data-theme="dark"] .stats-icon-total { color: #e05a68; }
+  .stats-metric-val {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding-left: 23px;
+  }
+  .stats-metric-num {
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.4px;
+  }
+  .stats-metric-unit {
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+  .stats-streak-btn {
+    border: none;
+    background: transparent;
+    padding: 2px 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-sub);
+    cursor: pointer;
+  }
+  .stats-streak-arrow {
+    transition: transform 0.18s ease;
+    opacity: 0.85;
+  }
+  .stats-streak-btn.expanded .stats-streak-arrow {
+    transform: rotate(90deg);
+  }
+  .stats-cal-week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    row-gap: 10px;
+  }
+  .stats-cal-dow {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.4px;
+  }
+  .stats-cal-dow.is-today {
+    color: #d97706;
+  }
+  [data-theme="dark"] .stats-cal-dow.is-today {
+    color: #f59e0b;
+  }
+  .stats-cal-day {
+    width: 30px;
+    height: 30px;
+    margin: 0 auto;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats-cal-day.is-checked {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(15, 157, 118, 0.30);
+  }
+  .stats-cal-month-wrap {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .stats-cal-month-wrap.open {
+    display: block;
+  }
+  .stats-cal-month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .stats-cal-month-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stats-cal-nav-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stats-cal-month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    row-gap: 6px;
+  }
+  .stats-cal-month-grid .stats-cal-day {
+    width: 28px;
+    height: 28px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .stats-cal-day.is-empty {
+    visibility: hidden;
+  }
+  .stats-cal-day.is-today-ring:not(.is-checked) {
+    box-shadow: inset 0 0 0 1.5px #d97706;
+    color: #d97706;
+  }
+  [data-theme="dark"] .stats-cal-day.is-today-ring:not(.is-checked) {
+    box-shadow: inset 0 0 0 1.5px #f59e0b;
+    color: #f59e0b;
+  }
   .toggle-chk { width: 19px; height: 19px; accent-color: var(--primary); flex-shrink: 0; }
   .sync-box {
     background: var(--bg);
@@ -2242,6 +2424,12 @@
     transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease;
   }
   .checkin-card:active { transform: scale(0.95); }
+  .checkin-card.vanishing {
+    opacity: 0;
+    transform: scale(0.86);
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.26s ease;
+  }
   .checkin-card.checked {
     border-color: rgba(251, 191, 36, 0.55);
     background: rgba(20, 26, 36, 0.44);
@@ -3767,6 +3955,63 @@
       <h3>⚙️ 设置与进度（<span id="settingsScopeTag">学习模式</span>）</h3>
       <button class="icon-btn" id="closeSettingsBtn">✕</button>
     </div>
+    <div class="settings-stats-wrap" id="settingsStatsWrap">
+      <div class="stats-card">
+        <div class="stats-card-head">
+          <div class="stats-card-title">概览</div>
+        </div>
+        <div class="stats-overview-grid">
+          <div class="stats-metric">
+            <div class="stats-metric-label">
+              <svg class="stats-icon-today" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                <rect x="2" y="4" width="15" height="2.4" rx="1.2" fill="currentColor"></rect>
+                <rect x="2" y="9" width="10.5" height="2.4" rx="1.2" fill="currentColor"></rect>
+                <rect x="2" y="14" width="6.5" height="2.4" rx="1.2" fill="currentColor"></rect>
+              </svg>
+              <span>今日学习&amp;复习</span>
+            </div>
+            <div class="stats-metric-val">
+              <span class="stats-metric-num" id="statsTodayCount">0</span>
+              <span class="stats-metric-unit">词</span>
+            </div>
+          </div>
+          <div class="stats-metric">
+            <div class="stats-metric-label">
+              <svg class="stats-icon-total" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.5 4v11.5h13"></path>
+                <path d="M6.5 12.2l3.3-3.2 2.5 2.1 4.2-4.6"></path>
+              </svg>
+              <span>累计学习</span>
+            </div>
+            <div class="stats-metric-val">
+              <span class="stats-metric-num" id="statsTotalCount">0</span>
+              <span class="stats-metric-unit">词</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-card">
+        <div class="stats-card-head">
+          <div class="stats-card-title">签到日历</div>
+          <button class="stats-streak-btn" id="statsStreakToggleBtn" type="button" aria-expanded="false">
+            <span>连续签到<span id="statsStreakNum">0</span>天</span>
+            <svg class="stats-streak-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 3.5L10.5 8 6 12.5"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="stats-cal-week" id="statsCalWeek"></div>
+        <div class="stats-cal-month-wrap" id="statsCalMonthWrap">
+          <div class="stats-cal-month-nav">
+            <button class="stats-cal-nav-btn" id="statsCalPrevBtn" type="button" aria-label="上个月">‹</button>
+            <span class="stats-cal-month-label" id="statsCalMonthLabel"></span>
+            <button class="stats-cal-nav-btn" id="statsCalNextBtn" type="button" aria-label="下个月">›</button>
+          </div>
+          <div class="stats-cal-month-grid" id="statsCalMonthGrid"></div>
+        </div>
+      </div>
+    </div>
     <div class="setting-row">
       <div>
         <div>外观主题（明暗切换）</div>
@@ -4091,24 +4336,32 @@ const DATA = {
     } else if (document.visibilityState === 'visible' && coverWasHidden) {
       coverWasHidden = false;
       pickNextCoverTheme();
-      const coverEl = document.getElementById('coverView');
-      if (coverEl) {
-        const tod = getTimeOfDayTheme();
-        coverEl.style.backgroundImage = "url('" + tod.bg + "')";
-        const lbl = document.getElementById('coverPeriodLabel');
-        if (lbl) lbl.textContent = tod.label;
+      if (typeof renderCover === 'function' && currentScreen === 'cover') {
+        renderCover();
+      } else {
+        const coverEl = document.getElementById('coverView');
+        if (coverEl) {
+          const tod = getTimeOfDayTheme();
+          coverEl.style.backgroundImage = "url('" + tod.bg + "')";
+          const lbl = document.getElementById('coverPeriodLabel');
+          if (lbl) lbl.textContent = tod.label;
+        }
       }
     }
   });
   window.addEventListener('pageshow', (e) => {
     if (e && e.persisted) {
       pickNextCoverTheme();
-      const coverEl = document.getElementById('coverView');
-      if (coverEl) {
-        const tod = getTimeOfDayTheme();
-        coverEl.style.backgroundImage = "url('" + tod.bg + "')";
-        const lbl = document.getElementById('coverPeriodLabel');
-        if (lbl) lbl.textContent = tod.label;
+      if (typeof renderCover === 'function' && currentScreen === 'cover') {
+        renderCover();
+      } else {
+        const coverEl = document.getElementById('coverView');
+        if (coverEl) {
+          const tod = getTimeOfDayTheme();
+          coverEl.style.backgroundImage = "url('" + tod.bg + "')";
+          const lbl = document.getElementById('coverPeriodLabel');
+          if (lbl) lbl.textContent = tod.label;
+        }
       }
     }
   });
@@ -4989,20 +5242,29 @@ const DATA = {
     document.getElementById('coverPeriodLabel').textContent = tod.label;
     const coverLearnSubEl = document.getElementById('coverLearnSub');
 
-    // Check-in card
+    // Check-in card: show ONLY when today has not been checked in yet
     const today = getTodayStr();
+    state.checkins = loadSharedCheckins(state.checkins);
     const checked = !!state.checkins[today];
     const streak = calcCheckinStreak();
     const checkinBtn = document.getElementById('checkinCardBtn');
-    checkinBtn.classList.toggle('checked', checked);
-    document.getElementById('checkinLabel').textContent = checked ? '已签到 ✓' : '签到';
-    document.getElementById('checkinDate').textContent = formatCoverDate();
-    const streakEl = document.getElementById('checkinStreak');
-    if (streak > 0) {
-      streakEl.textContent = '已连续打卡 ' + streak + ' 天';
-      streakEl.style.display = 'inline-block';
-    } else {
-      streakEl.style.display = 'none';
+    if (checkinBtn) {
+      checkinBtn.classList.remove('vanishing');
+      checkinBtn.classList.toggle('checked', checked);
+      if (checked) {
+        checkinBtn.style.display = 'none';
+      } else {
+        checkinBtn.style.display = '';
+        document.getElementById('checkinLabel').textContent = '签到';
+        document.getElementById('checkinDate').textContent = formatCoverDate();
+        const streakEl = document.getElementById('checkinStreak');
+        if (streak > 0) {
+          streakEl.textContent = '已连续打卡 ' + streak + ' 天';
+          streakEl.style.display = 'inline-block';
+        } else {
+          streakEl.style.display = 'none';
+        }
+      }
     }
 
     // Counts
@@ -8120,18 +8382,21 @@ const DATA = {
   // ==================== EVENT LISTENERS ====================
   // Cover Hub interactions
   document.getElementById('checkinCardBtn').addEventListener('click', () => {
+    const checkinBtn = document.getElementById('checkinCardBtn');
+    if (checkinBtn.classList.contains('vanishing')) return;
     const today = getTodayStr();
     state.checkins = loadSharedCheckins(state.checkins);
     if (!state.checkins[today]) {
       state.checkins[today] = 1;
       syncSharedCheckins(state.checkins);
       persist();
-      renderCover();
       showToast('✨ 今日签到成功！已连续打卡 ' + calcCheckinStreak() + ' 天');
+      checkinBtn.classList.add('vanishing');
+      setTimeout(() => {
+        renderCover();
+      }, 260);
     } else {
       renderCover();
-      const due = getDueReviewWords().length;
-      showToast('今日已签到 ✓（连续 ' + calcCheckinStreak() + ' 天，待复习 ' + due + ' ' + UNIT + '）');
     }
   });
   document.getElementById('coverLearnBtn').addEventListener('click', () => {
@@ -8829,10 +9094,132 @@ const DATA = {
     renderList();
   });
 
-  // Settings modal
+  // Settings modal & Statistics Dashboard
   const modal = document.getElementById('settingsModal');
+  let statsCalYear = new Date().getFullYear();
+  let statsCalMonth = new Date().getMonth(); // 0-11
+
+  function getTodayStudyAndReviewCount() {
+    const today = getTodayStr();
+    const seen = new Set();
+    const bucket = ensureDailyBucket();
+    if (bucket && bucket.words) {
+      for (const w of Object.keys(bucket.words)) {
+        if (bucket.words[w] && WORD_TO_ENTRY.has(w)) seen.add(w);
+      }
+    }
+    if (state.srs && typeof state.srs === 'object') {
+      for (const w of Object.keys(state.srs)) {
+        const r = state.srs[w];
+        if (r && r.lastReview === today && WORD_TO_ENTRY.has(w)) seen.add(w);
+      }
+    }
+    return seen.size;
+  }
+
+  function getTotalLearnedCount() {
+    let cnt = 0;
+    for (const [wid] of DATA.full) {
+      if (state.known[DICT[wid][0]]) cnt++;
+    }
+    return cnt;
+  }
+
+  function renderStatsMonthCalendar() {
+    const labelEl = document.getElementById('statsCalMonthLabel');
+    const gridEl = document.getElementById('statsCalMonthGrid');
+    if (!labelEl || !gridEl) return;
+    labelEl.textContent = statsCalYear + '年' + (statsCalMonth + 1) + '月';
+    const todayStr = getTodayStr();
+    const firstDay = new Date(statsCalYear, statsCalMonth, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7; // Mon=0..Sun=6
+    const daysInMonth = new Date(statsCalYear, statsCalMonth + 1, 0).getDate();
+    let html = '';
+    for (let i = 0; i < startOffset; i++) {
+      html += '<div class="stats-cal-day is-empty"></div>';
+    }
+    const mm = String(statsCalMonth + 1).padStart(2, '0');
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dd = String(d).padStart(2, '0');
+      const dateStr = statsCalYear + '-' + mm + '-' + dd;
+      const isToday = dateStr === todayStr;
+      const isChecked = !!state.checkins[dateStr];
+      const cls = 'stats-cal-day' + (isChecked ? ' is-checked' : '') + (isToday ? ' is-today-ring' : '');
+      html += '<div class="' + cls + '">' + (isToday ? '今' : d) + '</div>';
+    }
+    gridEl.innerHTML = html;
+  }
+
+  function renderSettingsStats() {
+    state.checkins = loadSharedCheckins(state.checkins);
+    const todayCntEl = document.getElementById('statsTodayCount');
+    const totalCntEl = document.getElementById('statsTotalCount');
+    const streakEl = document.getElementById('statsStreakNum');
+    const weekEl = document.getElementById('statsCalWeek');
+    if (todayCntEl) todayCntEl.textContent = String(getTodayStudyAndReviewCount());
+    if (totalCntEl) totalCntEl.textContent = String(getTotalLearnedCount());
+    if (streakEl) streakEl.textContent = String(calcCheckinStreak());
+
+    if (weekEl) {
+      const dows = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+      const now = new Date();
+      const offsetToMon = (now.getDay() + 6) % 7;
+      const todayStr = getTodayStr();
+      const mondayStr = addDaysStr(todayStr, -offsetToMon);
+      let headHtml = '';
+      let daysHtml = '';
+      for (let i = 0; i < 7; i++) {
+        const dateStr = addDaysStr(mondayStr, i);
+        const isToday = dateStr === todayStr;
+        const isChecked = !!state.checkins[dateStr];
+        const dayNum = parseInt(dateStr.split('-')[2], 10);
+        headHtml += '<div class="stats-cal-dow' + (isToday ? ' is-today' : '') + '">' + dows[i] + '</div>';
+        daysHtml += '<div class="stats-cal-day' + (isChecked ? ' is-checked' : '') + '">' + (isToday ? '今' : dayNum) + '</div>';
+      }
+      weekEl.innerHTML = headHtml + daysHtml;
+    }
+
+    const monthWrap = document.getElementById('statsCalMonthWrap');
+    if (monthWrap && monthWrap.classList.contains('open')) {
+      renderStatsMonthCalendar();
+    }
+  }
+
+  document.getElementById('statsStreakToggleBtn').addEventListener('click', () => {
+    const btn = document.getElementById('statsStreakToggleBtn');
+    const wrap = document.getElementById('statsCalMonthWrap');
+    const willOpen = !wrap.classList.contains('open');
+    wrap.classList.toggle('open', willOpen);
+    btn.classList.toggle('expanded', willOpen);
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (willOpen) {
+      const now = new Date();
+      statsCalYear = now.getFullYear();
+      statsCalMonth = now.getMonth();
+      renderStatsMonthCalendar();
+    }
+  });
+  document.getElementById('statsCalPrevBtn').addEventListener('click', () => {
+    statsCalMonth--;
+    if (statsCalMonth < 0) { statsCalMonth = 11; statsCalYear--; }
+    renderStatsMonthCalendar();
+  });
+  document.getElementById('statsCalNextBtn').addEventListener('click', () => {
+    statsCalMonth++;
+    if (statsCalMonth > 11) { statsCalMonth = 0; statsCalYear++; }
+    renderStatsMonthCalendar();
+  });
+
   function openSettingsModal() {
     document.getElementById('settingsScopeTag').textContent = MODE_LABEL;
+    const wrap = document.getElementById('statsCalMonthWrap');
+    const toggleBtn = document.getElementById('statsStreakToggleBtn');
+    if (wrap) wrap.classList.remove('open');
+    if (toggleBtn) {
+      toggleBtn.classList.remove('expanded');
+      toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+    renderSettingsStats();
     syncThemePillUI();
     updateInstallBtnUI();
     document.getElementById('autoSpeakChk').checked = state.autoSpeak;
