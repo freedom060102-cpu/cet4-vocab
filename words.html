@@ -2465,52 +2465,52 @@
   .cover-bottom-area {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
   }
   .cover-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: 12px;
+    width: 88%;
+    max-width: 340px;
+    margin: 0 auto;
   }
   .cover-action-card {
     position: relative;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(20, 26, 36, 0.42);
-    backdrop-filter: blur(22px) saturate(130%);
-    -webkit-backdrop-filter: blur(22px) saturate(130%);
-    border-radius: 18px;
-    padding: 16px 18px 15px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(16, 22, 32, 0.20);
+    backdrop-filter: blur(10px) saturate(115%);
+    -webkit-backdrop-filter: blur(10px) saturate(115%);
+    border-radius: 15px;
+    padding: 10px 15px 10px;
     text-align: left;
     color: #ffffff;
     cursor: pointer;
-    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.30);
     transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
   }
-  .cover-action-card:active { transform: scale(0.96); background: rgba(20, 26, 36, 0.58); }
+  .cover-action-card:active { transform: scale(0.96); background: rgba(16, 22, 32, 0.36); }
   .cover-action-en {
-    font-size: 21px;
-    font-weight: 800;
-    letter-spacing: -0.2px;
-    line-height: 1.15;
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -0.1px;
+    line-height: 1.2;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
-  .cover-action-cn {
-    font-size: 11.5px;
-    color: rgba(255, 255, 255, 0.72);
-    font-weight: 500;
-  }
   .cover-action-num {
-    font-size: 24px;
+    font-size: 19px;
     font-weight: 800;
-    color: #f59e0b;
-    letter-spacing: -0.3px;
-    margin-top: 2px;
+    color: #fbbf24;
+    letter-spacing: -0.2px;
+    margin-top: 1px;
     line-height: 1.15;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   }
   .cover-action-badge {
     font-size: 10px;
@@ -3570,18 +3570,14 @@
         <button class="cover-action-card" id="coverLearnBtn" type="button">
           <div class="cover-action-en">
             <span>Learn</span>
-            <span class="cover-action-badge" id="coverLearnBadge" style="display:none">继续</span>
           </div>
-          <div class="cover-action-cn" id="coverLearnSub">学习新词</div>
           <div class="cover-action-num" id="coverLearnNum">2491</div>
         </button>
 
         <button class="cover-action-card" id="coverReviewBtn" type="button">
           <div class="cover-action-en">
             <span>Review</span>
-            <span class="cover-action-badge due" id="coverReviewBadge" style="display:none">待复习</span>
           </div>
-          <div class="cover-action-cn">复习旧词</div>
           <div class="cover-action-num" id="coverReviewNum">0</div>
         </button>
       </div>
@@ -5240,7 +5236,6 @@ const DATA = {
     dotEl.classList.toggle('speed', APP_MODE === 'speed');
     document.getElementById('coverModeLabel').textContent = MODE_LABEL;
     document.getElementById('coverPeriodLabel').textContent = tod.label;
-    const coverLearnSubEl = document.getElementById('coverLearnSub');
 
     // Check-in card: show ONLY when today has not been checked in yet
     const today = getTodayStr();
@@ -5283,33 +5278,8 @@ const DATA = {
     const todayDone = getTodayLearnedCount();
     const todayLeft = todayGoal > 0 ? Math.max(0, Math.min(remainLearn, todayGoal - todayDone)) : remainLearn;
 
-    if (todayGoal > 0) {
-      document.getElementById('coverLearnNum').textContent = todayLeft;
-      coverLearnSubEl.textContent = todayDone >= todayGoal
-        ? ('今日已学 ' + todayDone + UNIT + ' · 已达标')
-        : ((APP_MODE === 'learn' ? '今日新学' : '今日速刷') + ' (' + todayDone + '/' + todayGoal + ')');
-    } else {
-      document.getElementById('coverLearnNum').textContent = remainLearn;
-      coverLearnSubEl.textContent = APP_MODE === 'learn' ? ('学习新' + ITEM_NAME + '（两关）') : ('速刷新' + ITEM_NAME);
-    }
+    document.getElementById('coverLearnNum').textContent = todayGoal > 0 ? todayLeft : remainLearn;
     document.getElementById('coverReviewNum').textContent = dueCnt;
-
-    const learnBadge = document.getElementById('coverLearnBadge');
-    if (todayGoal > 0 && todayLeft === 0 && remainLearn > 0) {
-      learnBadge.textContent = '今日已完成';
-      learnBadge.style.display = 'inline-block';
-    } else if (APP_MODE === 'learn' && state.learnBatch && state.learnBatch.words && state.learnBatch.words.length > 0) {
-      learnBadge.textContent = state.learnBatch.stage === 2 ? '第二关进行中' : '继续本组';
-      learnBadge.style.display = 'inline-block';
-    } else if (APP_MODE === 'speed' && state.speedBatch && state.speedBatch.words && state.speedBatch.words.length > 0) {
-      learnBadge.textContent = '继续本组';
-      learnBadge.style.display = 'inline-block';
-    } else {
-      learnBadge.style.display = 'none';
-    }
-
-    const revBadge = document.getElementById('coverReviewBadge');
-    revBadge.style.display = dueCnt > 0 ? 'inline-block' : 'none';
 
     const starBadge = document.getElementById('coverStarBadge');
     starBadge.textContent = starCnt > 99 ? '99+' : String(starCnt);
