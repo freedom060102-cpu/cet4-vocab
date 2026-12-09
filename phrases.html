@@ -4281,6 +4281,7 @@ const DATA = {
     checkins: loadSharedCheckins(saved.checkins),
     learnBatch: (saved.learnBatch && typeof saved.learnBatch === 'object') ? JSON.parse(JSON.stringify(saved.learnBatch)) : null,
     speedBatch: (saved.speedBatch && typeof saved.speedBatch === 'object') ? JSON.parse(JSON.stringify(saved.speedBatch)) : null,
+    reviewBatch: (saved.reviewBatch && typeof saved.reviewBatch === 'object') ? JSON.parse(JSON.stringify(saved.reviewBatch)) : null,
     starBatch: sharedStarInit.batch
   };
 
@@ -4308,6 +4309,7 @@ const DATA = {
         checkins: state.checkins,
         learnBatch: state.learnBatch,
         speedBatch: state.speedBatch,
+        reviewBatch: state.reviewBatch,
         dailyTarget: state.dailyTarget,
         dailyLearned: state.dailyLearned
       }));
@@ -4381,6 +4383,63 @@ const DATA = {
     return list.map(x => x.w);
   }
 
+  function getTotalDueReviewCount() {
+    const today = getTodayStr();
+    const set = new Set(getDueReviewWords());
+    const b = state.reviewBatch;
+    if (b && b.date === today) {
+      for (const w of (b.queue || [])) {
+        if (WORD_TO_ENTRY.has(w)) set.add(w);
+      }
+      for (const w of (b.retryQueue || [])) {
+        if (WORD_TO_ENTRY.has(w)) set.add(w);
+      }
+    }
+    return set.size;
+  }
+
+  function ensureReviewBatch() {
+    const today = getTodayStr();
+    const b = state.reviewBatch;
+    if (b && b.date === today && Array.isArray(b.words) && b.words.length > 0) {
+      b.words = b.words.filter(w => WORD_TO_ENTRY.has(w));
+      b.queue = (b.queue || []).filter(w => WORD_TO_ENTRY.has(w));
+      b.retryQueue = (b.retryQueue || []).filter(w => WORD_TO_ENTRY.has(w));
+      b.passed = (b.passed || []).filter(w => WORD_TO_ENTRY.has(w));
+      if (!b.firstHard || typeof b.firstHard !== 'object') b.firstHard = {};
+      if (!b.firstFuzzy || typeof b.firstFuzzy !== 'object') b.firstFuzzy = {};
+      if (b.queue.length > 0) return b;
+      if (b.retryQueue.length > 0) {
+        b.round = (b.round || 1) + 1;
+        b.queue = b.retryQueue.slice();
+        b.retryQueue = [];
+        persist();
+        return b;
+      }
+    }
+
+    const dueWords = getDueReviewWords();
+    if (dueWords.length === 0) {
+      state.reviewBatch = null;
+      persist();
+      return null;
+    }
+
+    const batchWords = dueWords.slice(0, 10);
+    state.reviewBatch = {
+      date: today,
+      words: batchWords,
+      round: 1,
+      queue: batchWords.slice(),
+      retryQueue: [],
+      passed: [],
+      firstHard: {},
+      firstFuzzy: {}
+    };
+    persist();
+    return state.reviewBatch;
+  }
+
   function getNextUpcomingReviewInfo() {
     const today = getTodayStr();
     let earliest = null;
@@ -4445,11 +4504,13 @@ const DATA = {
     }
   }
 
-  function applyReviewResult(word, choice) {
+  function applyReviewResult(word, choice, sessionFlags) {
     // choice: 'easy' | 'fuzzy' | 'hard'
     const today = getTodayStr();
     const tomorrow = addDaysStr(today, 1);
     const old = state.srs[word] || { interval: 1, ease: 2.2, reps: 0, lapses: 0 };
+    const hadFailed = sessionFlags ? !!sessionFlags.failed : !!reviewSessionFailed[word];
+    const hadFuzzy = sessionFlags ? !!sessionFlags.fuzzy : !!reviewSessionFuzzy[word];
 
     if (choice === 'hard') {
       reviewSessionFailed[word] = true;
@@ -4462,7 +4523,7 @@ const DATA = {
         nextReview: tomorrow,
         mastered: false
       };
-      return { requeueToday: true, msg: '已记为忘记：本轮继续强化，明天再次复习' };
+      return { requeueToday: true, msg: '已记为忘记：本组末尾将再次巩固，明天再次复习' };
     }
 
     if (choice === 'fuzzy') {
@@ -4477,11 +4538,11 @@ const DATA = {
         nextReview: addDaysStr(today, newInterval),
         mastered: false
       };
-      return { requeueToday: true, msg: '有点模糊：稍后再次确认，' + (newInterval === 1 ? '明天' : newInterval + '天后') + '再复习' };
+      return { requeueToday: true, msg: '有点模糊：本组末尾将再次确认，' + (newInterval === 1 ? '明天' : newInterval + '天后') + '再复习' };
     }
 
     // choice === 'easy'
-    if (reviewSessionFailed[word]) {
+    if (hadFailed) {
       // Failed earlier in today's review session -> passes today, locked to tomorrow!
       state.srs[word] = Object.assign({}, old, {
         interval: 1,
@@ -4492,7 +4553,7 @@ const DATA = {
       });
       return { requeueToday: false, msg: '今日已巩固，明天将继续复习' };
     }
-    if (reviewSessionFuzzy[word]) {
+    if (hadFuzzy) {
       const iv = Math.max(1, Math.min(2, old.interval || 1));
       state.srs[word] = Object.assign({}, old, {
         interval: iv,
@@ -4800,7 +4861,8 @@ const DATA = {
 
   function getCurrentCardEntry() {
     if (isReviewActive()) {
-      const w = reviewQueue[0];
+      const b = state.reviewBatch;
+      const w = (b && b.queue && b.queue.length > 0) ? b.queue[0] : null;
       return w ? (WORD_TO_ENTRY.get(w) || null) : null;
     }
     if (sessionMode === 'learn' && state.filter === 'todo' && isTodayGoalReached()) {
@@ -4874,7 +4936,7 @@ const DATA = {
       if (state.star[w]) starCnt++;
     }
     const remainLearn = Math.max(0, total - knownCnt);
-    const dueCnt = getDueReviewWords().length;
+    const dueCnt = getTotalDueReviewCount();
 
     const todayGoal = getTodayGoalTotal();
     const todayDone = getTodayLearnedCount();
@@ -4935,10 +4997,10 @@ const DATA = {
 
     if (mode === 'review') {
       state.view = 'card';
-      reviewQueue = getDueReviewWords();
       reviewSessionFailed = {};
       reviewSessionFuzzy = {};
       reviewHistoryStack = [];
+      ensureReviewBatch();
       resetCardPhase();
       buildGroupSelect();
       rebuildDeck(false);
@@ -5614,13 +5676,30 @@ const DATA = {
     const dotsEl = document.getElementById('microDots');
 
     if (isReviewActive()) {
+      const b = state.reviewBatch;
+      const remTotal = getTotalDueReviewCount();
       banner.classList.add('show');
       pill.className = 'stage-pill review';
-      pill.textContent = '动态复习';
-      desc.textContent = reviewQueue.length > 0
-        ? ('今日待复习剩余 ' + reviewQueue.length + ' ' + UNIT)
+      pill.textContent = (b && b.words && b.words.length > 0)
+        ? ('动态复习 · 第' + (b.round || 1) + '轮')
+        : '动态复习';
+      desc.textContent = remTotal > 0
+        ? ('今日待复习剩余 ' + remTotal + ' ' + UNIT)
         : '今日复习任务已全部完成';
-      dotsEl.innerHTML = '';
+      if (b && b.words && b.words.length > 0) {
+        const curW = b.queue[0];
+        const passedSet = new Set(b.passed || []);
+        const retrySet = new Set(b.retryQueue || []);
+        dotsEl.innerHTML = b.words.map(w => {
+          let cls = 'micro-dot';
+          if (passedSet.has(w)) cls += ' done';
+          else if (w === curW) cls += ' cur';
+          else if (retrySet.has(w)) cls += ' retry';
+          return '<span class="' + cls + '"></span>';
+        }).join('');
+      } else {
+        dotsEl.innerHTML = '';
+      }
       return;
     }
 
@@ -5699,7 +5778,13 @@ const DATA = {
 
   function canStepPrevInRound() {
     if (isReviewActive()) {
-      return reviewHistoryStack.length > 0;
+      const b = state.reviewBatch;
+      if (!b || reviewHistoryStack.length === 0) return false;
+      const last = reviewHistoryStack[reviewHistoryStack.length - 1];
+      return !!(last && last.prevBatch &&
+        (last.prevBatch.round || 1) === (b.round || 1) &&
+        last.prevBatch.words && b.words &&
+        last.prevBatch.words[0] === b.words[0]);
     }
     if (isLearnTwoStageActive()) {
       const b = state.learnBatch;
@@ -5898,7 +5983,9 @@ const DATA = {
     const stageEl = document.getElementById('cardView');
     stageEl.scrollTop = 0;
 
-    if (isLearnTwoStageActive() && (!state.learnBatch || !state.learnBatch.queue || state.learnBatch.queue.length === 0)) {
+    if (isReviewActive() && (!state.reviewBatch || !state.reviewBatch.queue || state.reviewBatch.queue.length === 0)) {
+      ensureReviewBatch();
+    } else if (isLearnTwoStageActive() && (!state.learnBatch || !state.learnBatch.queue || state.learnBatch.queue.length === 0)) {
       ensureLearnBatch();
     } else if (isSpeedBatchActive() && (!state.speedBatch || !state.speedBatch.queue || state.speedBatch.queue.length === 0)) {
       ensureSpeedBatch();
@@ -5995,8 +6082,17 @@ const DATA = {
     const freq = entry.item[1];
 
     // Update progress text & bar
-    if (isReviewActive()) {
-      document.getElementById('progressText').textContent = '待复习剩余 ' + reviewQueue.length + ' ' + UNIT;
+    if (isReviewActive() && state.reviewBatch) {
+      const b = state.reviewBatch;
+      const doneInBatch = b.passed ? b.passed.length : 0;
+      const batchTotal = b.words.length;
+      const remTotal = getTotalDueReviewCount();
+      document.getElementById('progressText').textContent =
+        '本组 ' + doneInBatch + ' / ' + batchTotal + ' ' + UNIT + ' · 今日剩余 ' + remTotal + ' ' + UNIT;
+      const pct = batchTotal > 0 ? Math.min(100, ((doneInBatch + 0.15) / batchTotal) * 100) : 0;
+      document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
+    } else if (isReviewActive()) {
+      document.getElementById('progressText').textContent = '待复习剩余 0 ' + UNIT;
       document.getElementById('progressFill').style.width = '100%';
     } else if (isLearnTwoStageActive() && state.learnBatch) {
       const b = state.learnBatch;
@@ -6408,8 +6504,9 @@ const DATA = {
   }
 
   function commitReviewDecision(choice) {
-    if (reviewQueue.length === 0) return;
-    const word = reviewQueue[0];
+    const b = state.reviewBatch;
+    if (!b || !b.queue || b.queue.length === 0) return;
+    const word = b.queue[0];
     const snap = (pendingSnapshot && pendingSnapshot.word === word)
       ? pendingSnapshot
       : { word, prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null };
@@ -6417,23 +6514,62 @@ const DATA = {
 
     reviewHistoryStack.push({
       word,
-      prevQueue: reviewQueue.slice(),
-      prevSrs: snap.prevSrs,
-      prevFailed: Object.assign({}, reviewSessionFailed),
-      prevFuzzy: Object.assign({}, reviewSessionFuzzy)
+      prevBatch: JSON.parse(JSON.stringify(b)),
+      prevSrs: snap.prevSrs
     });
-    if (reviewHistoryStack.length > 60) reviewHistoryStack.shift();
+    if (reviewHistoryStack.length > 80) reviewHistoryStack.shift();
 
-    const res = applyReviewResult(word, choice);
-    reviewQueue.shift();
-    if (res.requeueToday) {
-      // Re-insert toward end of today's review queue (at least 2 cards later if possible)
-      reviewQueue.push(word);
+    if (!Array.isArray(b.passed)) b.passed = [];
+    if (!Array.isArray(b.retryQueue)) b.retryQueue = [];
+    if (!b.firstHard || typeof b.firstHard !== 'object') b.firstHard = {};
+    if (!b.firstFuzzy || typeof b.firstFuzzy !== 'object') b.firstFuzzy = {};
+
+    const res = applyReviewResult(word, choice, {
+      failed: !!b.firstHard[word],
+      fuzzy: !!b.firstFuzzy[word]
+    });
+    b.queue.shift();
+
+    if (choice === 'hard') {
+      b.firstHard[word] = 1;
+      b.retryQueue.push(word);
+    } else if (choice === 'fuzzy') {
+      b.firstFuzzy[word] = 1;
+      b.retryQueue.push(word);
+    } else {
+      if (!b.passed.includes(word)) b.passed.push(word);
     }
+
+    let toastMsg = res.msg || '';
+    if (b.queue.length === 0) {
+      if (b.retryQueue.length > 0) {
+        b.round = (b.round || 1) + 1;
+        b.queue = b.retryQueue.slice();
+        b.retryQueue = [];
+        toastMsg = '🔄 第 ' + b.round + ' 轮巩固：本组还有 ' + b.queue.length + ' ' + UNIT + '未过关' + ITEM_NAME;
+      } else {
+        const finishedCount = b.words.length;
+        state.reviewBatch = null;
+        persist();
+        const nextB = ensureReviewBatch();
+        if (nextB) {
+          const remTotal = getTotalDueReviewCount();
+          toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '复习过关！开始下一组（今日剩余 ' + remTotal + ' ' + UNIT + '）';
+        } else {
+          toastMsg = '🎉 今日复习已全部清空！';
+        }
+        resetCardPhase();
+        render();
+        if (toastMsg) showToast(toastMsg);
+        speakCurrentCardIfAuto(false);
+        return;
+      }
+    }
+
     persist();
     resetCardPhase();
     render();
-    if (res.msg) showToast(res.msg);
+    if (toastMsg) showToast(toastMsg);
     speakCurrentCardIfAuto(false);
   }
 
@@ -6696,10 +6832,8 @@ const DATA = {
     if (isReviewActive()) {
       if (reviewHistoryStack.length === 0) { showToast('没有可撤销的上一步'); return; }
       const last = reviewHistoryStack.pop();
-      reviewQueue = last.prevQueue;
+      state.reviewBatch = last.prevBatch;
       if (last.prevSrs) state.srs[last.word] = last.prevSrs; else delete state.srs[last.word];
-      reviewSessionFailed = last.prevFailed;
-      reviewSessionFuzzy = last.prevFuzzy;
       persist();
       resetCardPhase();
       render();
@@ -8134,7 +8268,7 @@ const DATA = {
     const today = getTodayStr();
     const curBook = PLAN_BOOKS.find(b => b.id === CURRENT_BOOK_KEY) || PLAN_BOOKS[0];
     const knownCnt = Object.keys(state.known || {}).length;
-    const dueCnt = countBookDueReviews(state, today);
+    const dueCnt = getTotalDueReviewCount();
     const pct = curBook.total > 0 ? Math.min(100, (knownCnt / curBook.total) * 100) : 0;
 
     document.getElementById('planDueBadge').textContent = '待复习 ' + dueCnt;
@@ -8903,6 +9037,7 @@ const DATA = {
         state.group = 'all';
         state.learnBatch = null;
         state.speedBatch = null;
+        state.reviewBatch = null;
         state.starBatch = null;
         persist();
         buildGroupSelect();
@@ -9041,6 +9176,7 @@ const DATA = {
       state.dailyLearned = { date: getTodayStr(), words: {}, extra: 0 };
       state.learnBatch = null;
       state.speedBatch = null;
+      state.reviewBatch = null;
       state.starBatch = null;
       historyStack = [];
       learnHistoryStack = [];
