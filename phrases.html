@@ -887,6 +887,72 @@
     flex-shrink: 0;
   }
   .star-edit-bar.show { display: flex; }
+  .star-resume-bar {
+    padding: 8px 14px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .star-resume-bar.show { display: flex; }
+  .star-resume-info {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 2px 0;
+    margin: 0;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .star-resume-info:active { opacity: 0.72; }
+  .star-resume-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.25;
+  }
+  .star-resume-word {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+  }
+  .star-resume-bar.no-history .star-resume-label {
+    color: var(--text-muted);
+  }
+  .star-resume-bar.no-history .star-resume-word {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .star-resume-cta {
+    border: none;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px -3px rgba(15, 157, 118, 0.45);
+    transition: transform 0.12s, background 0.12s;
+  }
+  .star-resume-cta:active {
+    transform: scale(0.95);
+    background: var(--primary-strong);
+  }
   .star-edit-bar .bar-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
   .list-item-row { display: flex; align-items: flex-start; gap: 10px; }
   .list-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -3510,6 +3576,13 @@
           <button class="pill-btn" id="showAllStarsBtn" style="display:none; padding:4px 9px;">查看全部生词</button>
           <button class="pill-btn" id="toggleBatchBtn" style="padding:4px 11px;">✏️ 编辑</button>
         </div>
+      </div>
+      <div class="star-resume-bar" id="starResumeBar">
+        <button class="star-resume-info" id="starResumeLocateBtn" type="button" title="点击在列表中定位到上次位置">
+          <span class="star-resume-label" id="starResumeLabel">上次背到</span>
+          <span class="star-resume-word" id="starResumeWord"></span>
+        </button>
+        <button class="star-resume-cta" id="starResumeBtn" type="button">▶ 从上次继续</button>
       </div>
       <div class="word-list" id="wordListContainer"></div>
       <div class="batch-bar" id="batchBar">
@@ -6268,7 +6341,7 @@ const DATA = {
     window.addEventListener('pointercancel', finishDrag);
   }
 
-  function startReciteFromStarWord(word) {
+  function startReciteFromStarWord(word, isResume) {
     if (!word || !state.star[word]) return;
     batchMode = false;
     selectedStars.clear();
@@ -6284,7 +6357,31 @@ const DATA = {
     resetCardPhase();
     render();
     speakCurrentCardIfAuto(false);
-    showToast('已定位至生词本第 ' + (state.idx + 1) + ' / ' + activeDeck.length + ' 位开始背诵');
+    showToast(isResume
+      ? ('已从上次背到的第 ' + (state.idx + 1) + ' / ' + activeDeck.length + ' 位继续背诵')
+      : ('已定位至生词本第 ' + (state.idx + 1) + ' / ' + activeDeck.length + ' 位开始背诵'));
+  }
+
+  function getLastStarResumeTarget() {
+    if (state.filter !== 'star' || activeDeck.length === 0) return null;
+    const savedWord = state.cursors[getCursorKey()] || '';
+    if (savedWord) {
+      const idx = activeDeck.findIndex(e => DICT[e.item[0]][0] === savedWord);
+      if (idx >= 0) return { word: savedWord, idx, hasHistory: true };
+    }
+    return { word: DICT[activeDeck[0].item[0]][0], idx: 0, hasHistory: false };
+  }
+
+  function resumeStarRecite() {
+    const target = getLastStarResumeTarget();
+    if (!target) return;
+    startReciteFromStarWord(target.word, target.hasHistory);
+  }
+
+  function locateLastStarInList() {
+    const target = getLastStarResumeTarget();
+    if (!target) return;
+    flashStarListItem(target.word);
   }
 
   function renderList() {
@@ -6309,6 +6406,27 @@ const DATA = {
     }
     updateBatchBarUI();
 
+    const resumeBar = document.getElementById('starResumeBar');
+    const lastTarget = (isStarFilter && !batchMode) ? getLastStarResumeTarget() : null;
+    if (resumeBar) {
+      resumeBar.classList.toggle('show', !!lastTarget);
+      if (lastTarget) {
+        resumeBar.classList.toggle('no-history', !lastTarget.hasHistory);
+        const labelEl = document.getElementById('starResumeLabel');
+        const wordEl = document.getElementById('starResumeWord');
+        const ctaBtn = document.getElementById('starResumeBtn');
+        if (lastTarget.hasHistory) {
+          labelEl.textContent = '上次背到 · 第 ' + (lastTarget.idx + 1) + ' / ' + activeDeck.length + ' 位（点此定位）';
+          wordEl.textContent = lastTarget.word;
+          ctaBtn.textContent = '▶ 从上次继续';
+        } else {
+          labelEl.textContent = '生词本卡片背诵';
+          wordEl.textContent = '暂无上次记录 · 从第 1 位开始';
+          ctaBtn.textContent = '▶ 从头开始背';
+        }
+      }
+    }
+
     document.getElementById('progressText').textContent = '共展示 ' + activeDeck.length + ' ' + UNIT;
     document.getElementById('progressFill').style.width = (baseRangeStats.total ? (baseRangeStats.known / baseRangeStats.total * 100) : 0) + '%';
 
@@ -6323,7 +6441,7 @@ const DATA = {
       return;
     }
 
-    const lastStarWord = (isStarFilter && !batchMode) ? (state.cursors[getCursorKey()] || '') : '';
+    const lastStarWord = (lastTarget && lastTarget.hasHistory) ? lastTarget.word : '';
     const renderLimit = (isStarFilter || state.filter === 'known') ? activeDeck.length : Math.min(activeDeck.length, listRenderLimit);
     const frag = document.createDocumentFragment();
     activeDeck.slice(0, renderLimit).forEach((entry, idx) => {
@@ -7971,6 +8089,8 @@ const DATA = {
     rebuildDeck(false);
     render();
   });
+  document.getElementById('starResumeBtn').addEventListener('click', resumeStarRecite);
+  document.getElementById('starResumeLocateBtn').addEventListener('click', locateLastStarInList);
   document.getElementById('toggleBatchBtn').addEventListener('click', () => {
     batchMode = !batchMode;
     selectedStars.clear();
@@ -7994,7 +8114,20 @@ const DATA = {
     if (words.length === 0) return;
     syncStarOrder();
     const prevOrder = state.starOrder.slice();
+    const cursorKey = getCursorKey();
+    const prevCursor = state.cursors[cursorKey];
     const snapshot = words.map(w => ({ w, prevStar: !!state.star[w] }));
+    const removedSet = new Set(words);
+    if (prevCursor && removedSet.has(prevCursor)) {
+      const oldList = activeDeck.map(e => DICT[e.item[0]][0]);
+      const oldIdx = oldList.indexOf(prevCursor);
+      const remaining = oldList.filter(w => !removedSet.has(w));
+      if (remaining.length > 0 && oldIdx >= 0) {
+        state.cursors[cursorKey] = remaining[Math.min(oldIdx, remaining.length - 1)];
+      } else {
+        delete state.cursors[cursorKey];
+      }
+    }
     for (const w of words) {
       delete state.star[w];
       removeFromStarOrder(w);
@@ -8010,6 +8143,8 @@ const DATA = {
         if (item.prevStar) state.star[item.w] = 1;
       }
       state.starOrder = prevOrder;
+      if (prevCursor) state.cursors[cursorKey] = prevCursor;
+      else delete state.cursors[cursorKey];
       persist();
       buildGroupSelect();
       rebuildDeck(false);
