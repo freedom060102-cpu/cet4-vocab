@@ -1160,6 +1160,68 @@
     cursor: pointer;
   }
 
+  /* SW Update Banner */
+  .sw-update-banner {
+    position: fixed;
+    left: 50%;
+    top: calc(10px + var(--safe-top));
+    transform: translateX(-50%) translateY(-24px);
+    background: rgba(15, 23, 42, 0.94);
+    color: #f8fafc;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 8px 10px 8px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 260;
+    max-width: 94vw;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+  .sw-update-banner.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .sw-update-txt {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sw-update-apply {
+    border: none;
+    background: #10b981;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .sw-update-apply:disabled { opacity: 0.65; cursor: default; }
+  .sw-update-close {
+    border: none;
+    background: rgba(255, 255, 255, 0.14);
+    color: #cbd5e1;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    line-height: 24px;
+    text-align: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+  }
+
   .empty-state {
     text-align: center;
     padding: 48px 20px;
@@ -3810,6 +3872,11 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="sw-update-banner" id="swUpdateBanner" role="status" aria-live="polite">
+  <span class="sw-update-txt">✨ 发现新版本，进度已安全保存</span>
+  <button class="sw-update-apply" id="swUpdateApplyBtn" type="button">立即更新</button>
+  <button class="sw-update-close" id="swUpdateCloseBtn" type="button" aria-label="稍后更新">✕</button>
+</div>
 
 <!-- Move Star Word Position Modal -->
 <div class="move-pos-backdrop" id="movePosModal" aria-hidden="true">
@@ -4053,7 +4120,10 @@
         <div>安装到手机桌面</div>
         <div class="small-note" id="settingsSwStatus">全屏秒开 · 正在准备离线缓存…</div>
       </div>
-      <button class="settings-install-btn" id="settingsInstallBtn" type="button">安装应用</button>
+      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+        <button class="pill-btn" id="checkUpdateBtn" type="button" style="padding:6px 10px; font-size:12px;">检查更新</button>
+        <button class="settings-install-btn" id="settingsInstallBtn" type="button">安装应用</button>
+      </div>
     </div>
     <div class="setting-row">
       <div>
@@ -4579,7 +4649,108 @@ const DATA = {
     return { star: mergedStar, starOrder: mergedOrder, cursor: mergedCursor, batch: null, migrated: true };
   }
 
-  function saveSharedStarBook(starObj, starOrderArr, starCursorWord, starBatchObj) {
+  // Durable IndexedDB mirror to protect progress against mobile PWA force-kill before localStorage flushes
+  const IDB_NAME = 'vocab_durable_backup_v1';
+  const IDB_STORE = 'kv';
+  let idbPromise = null;
+  let idbPendingWrites = new Set();
+  let lastPersistTs = (saved && typeof saved._ts === 'number') ? saved._ts : 0;
+  let localInitTs = lastPersistTs;
+  let localStarInitTs = (function() {
+    const s = readJsonStorage(STAR_SHARED_KEY);
+    return (s && typeof s.updatedAt === 'number') ? s.updatedAt : 0;
+  })();
+  let userMutatedSinceBoot = false;
+
+  function nextPersistTs() {
+    const now = Date.now();
+    lastPersistTs = now > lastPersistTs ? now : (lastPersistTs + 1);
+    return lastPersistTs;
+  }
+
+  function openDurableIdb() {
+    if (idbPromise) return idbPromise;
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    idbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    return idbPromise;
+  }
+
+  function idbPut(key, rawValue) {
+    if (typeof indexedDB === 'undefined') return Promise.resolve();
+    const p = openDurableIdb().then((db) => new Promise((resolve) => {
+      if (!db) { resolve(); return; }
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(rawValue, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch {
+        resolve();
+      }
+    }));
+    idbPendingWrites.add(p);
+    p.finally(() => idbPendingWrites.delete(p));
+    return p;
+  }
+
+  function idbDelete(key) {
+    if (typeof indexedDB === 'undefined') return Promise.resolve();
+    const p = openDurableIdb().then((db) => new Promise((resolve) => {
+      if (!db) { resolve(); return; }
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch {
+        resolve();
+      }
+    }));
+    idbPendingWrites.add(p);
+    p.finally(() => idbPendingWrites.delete(p));
+    return p;
+  }
+
+  function idbGet(key) {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return openDurableIdb().then((db) => new Promise((resolve) => {
+      if (!db) { resolve(null); return; }
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : null);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    }));
+  }
+
+  function flushIdbWrites(timeoutMs) {
+    const arr = Array.from(idbPendingWrites);
+    if (arr.length === 0) return Promise.resolve();
+    return Promise.race([
+      Promise.all(arr).catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, timeoutMs || 900))
+    ]);
+  }
+
+  function saveSharedStarBook(starObj, starOrderArr, starCursorWord, starBatchObj, opts) {
+    const isBootInit = !!(opts && opts.isBootInit);
     const cleanStar = {};
     if (starObj && typeof starObj === 'object') {
       for (const w of Object.keys(starObj)) {
@@ -4594,14 +4765,17 @@ const DATA = {
       : '';
     const cleanBatch = (starBatchObj && typeof starBatchObj === 'object') ? starBatchObj : null;
     try {
-      localStorage.setItem(STAR_SHARED_KEY, JSON.stringify({
+      const updatedAt = isBootInit ? localStarInitTs : nextPersistTs();
+      const sharedRaw = JSON.stringify({
         _v: 1,
         star: cleanStar,
         starOrder: cleanOrder,
         cursor: cleanCursor,
         batch: cleanBatch,
-        updatedAt: Date.now()
-      }));
+        updatedAt
+      });
+      localStorage.setItem(STAR_SHARED_KEY, sharedRaw);
+      if (!isBootInit) idbPut(STAR_SHARED_KEY, sharedRaw);
       const otherRaw = localStorage.getItem(OTHER_MODE_KEY);
       if (otherRaw !== null) {
         const otherObj = JSON.parse(otherRaw || '{}');
@@ -4611,7 +4785,9 @@ const DATA = {
           if (!otherObj.cursors || typeof otherObj.cursors !== 'object') otherObj.cursors = {};
           if (cleanCursor) otherObj.cursors[STAR_CURSOR_KEY] = cleanCursor;
           else delete otherObj.cursors[STAR_CURSOR_KEY];
-          localStorage.setItem(OTHER_MODE_KEY, JSON.stringify(otherObj));
+          const nextOtherRaw = JSON.stringify(otherObj);
+          localStorage.setItem(OTHER_MODE_KEY, nextOtherRaw);
+          if (!isBootInit) idbPut(OTHER_MODE_KEY, nextOtherRaw);
         }
       }
     } catch {}
@@ -4696,10 +4872,14 @@ const DATA = {
     starBatch: sharedStarInit.batch
   };
 
-  function persist() {
+  function persist(opts) {
+    const isBootInit = !!(opts && opts.isBootInit);
+    if (!isBootInit) userMutatedSinceBoot = true;
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({
+      const ts = isBootInit ? localInitTs : nextPersistTs();
+      const raw = JSON.stringify({
         _v: 3,
+        _ts: ts,
         mode: APP_MODE,
         ds: 'full',
         view: state.view,
@@ -4723,15 +4903,82 @@ const DATA = {
         reviewBatch: state.reviewBatch,
         dailyTarget: state.dailyTarget,
         dailyLearned: state.dailyLearned
-      }));
-      saveSharedStarBook(state.star, state.starOrder, state.cursors[STAR_CURSOR_KEY] || '', state.starBatch);
+      });
+      localStorage.setItem(STORE_KEY, raw);
+      if (!isBootInit) idbPut(STORE_KEY, raw);
+      saveSharedStarBook(state.star, state.starOrder, state.cursors[STAR_CURSOR_KEY] || '', state.starBatch, opts);
       localStorage.setItem('cet4_plan_target_phrases', String(state.dailyTarget || 0));
     } catch {}
   }
 
-  // Persist immediately on first-time inheritance or shared star merge
+  // Persist immediately on first-time inheritance or shared star merge (do not overwrite newer IDB backup)
   if (sharedStarInit.migrated || inheritedFromLegacy || localStorage.getItem(STORE_KEY) === null) {
-    persist();
+    persist({ isBootInit: true });
+  }
+
+  function restoreNewerFromIdb() {
+    Promise.all([idbGet(STORE_KEY), idbGet(STAR_SHARED_KEY)]).then(([idbStoreRaw, idbStarRaw]) => {
+      if (userMutatedSinceBoot) return;
+      let restored = false;
+
+      if (idbStoreRaw) {
+        try {
+          const obj = JSON.parse(idbStoreRaw);
+          if (obj && typeof obj === 'object' && typeof obj._ts === 'number' && obj._ts > localInitTs) {
+            localStorage.setItem(STORE_KEY, idbStoreRaw);
+            localInitTs = obj._ts;
+            if (obj._ts > lastPersistTs) lastPersistTs = obj._ts;
+            state.known = (obj.known && typeof obj.known === 'object') ? Object.assign({}, obj.known) : {};
+            state.srs = (obj.srs && typeof obj.srs === 'object') ? JSON.parse(JSON.stringify(obj.srs)) : {};
+            state.dailyLearned = (obj.dailyLearned && typeof obj.dailyLearned === 'object' && obj.dailyLearned.date === getTodayStr())
+              ? {
+                  date: obj.dailyLearned.date,
+                  words: (obj.dailyLearned.words && typeof obj.dailyLearned.words === 'object') ? Object.assign({}, obj.dailyLearned.words) : {},
+                  extra: parseInt(obj.dailyLearned.extra, 10) || 0
+                }
+              : { date: getTodayStr(), words: {}, extra: 0 };
+            state.learnBatch = (obj.learnBatch && typeof obj.learnBatch === 'object') ? JSON.parse(JSON.stringify(obj.learnBatch)) : null;
+            state.speedBatch = (obj.speedBatch && typeof obj.speedBatch === 'object') ? JSON.parse(JSON.stringify(obj.speedBatch)) : null;
+            state.reviewBatch = (obj.reviewBatch && typeof obj.reviewBatch === 'object') ? JSON.parse(JSON.stringify(obj.reviewBatch)) : null;
+            if (obj.cursors && typeof obj.cursors === 'object') {
+              const starCur = state.cursors[STAR_CURSOR_KEY];
+              state.cursors = Object.assign({}, obj.cursors);
+              if (starCur) state.cursors[STAR_CURSOR_KEY] = starCur;
+            }
+            if (typeof obj.dailyTarget === 'number' && (obj.dailyTarget === 0 || (obj.dailyTarget >= 10 && obj.dailyTarget <= 200 && obj.dailyTarget % 10 === 0))) {
+              state.dailyTarget = obj.dailyTarget;
+            }
+            if (obj.checkins && typeof obj.checkins === 'object') {
+              state.checkins = loadSharedCheckins(obj.checkins);
+            }
+            restored = true;
+          }
+        } catch {}
+      }
+
+      if (idbStarRaw) {
+        try {
+          const sObj = JSON.parse(idbStarRaw);
+          if (sObj && typeof sObj === 'object' && typeof sObj.updatedAt === 'number' && sObj.updatedAt > localStarInitTs) {
+            localStorage.setItem(STAR_SHARED_KEY, idbStarRaw);
+            localStarInitTs = sObj.updatedAt;
+            if (sObj.updatedAt > lastPersistTs) lastPersistTs = sObj.updatedAt;
+            reloadSharedStarFromStorage();
+            restored = true;
+          }
+        } catch {}
+      }
+
+      if (restored) {
+        buildGroupSelect();
+        rebuildDeck(false);
+        ensureActiveMicroBatch();
+        updateCountsOnly();
+        if (currentScreen === 'cover') renderCover();
+        else render();
+        showToast('✨ 已自动恢复上次未落盘进度');
+      }
+    }).catch(() => {});
   }
   try {
     if (Object.keys(state.checkins).length > 0) {
@@ -5066,8 +5313,8 @@ const DATA = {
 
   // ==================== LEARN 2-STAGE MICRO-GROUP ENGINE (10 words/batch) ====================
   function isSequentialTopFrontier(words, todoWords, mustBeAllTodo) {
-    if (!Array.isArray(words) || words.length === 0) return false;
-    const topFrontier = new Set(todoWords.slice(0, 10));
+    if (!Array.isArray(words) || words.length === 0 || words.length > 10) return false;
+    const topFrontier = new Set(todoWords.slice(0, 30));
     const todoSet = new Set(todoWords);
     let prevRank = 0;
     let hasUnlearned = false;
@@ -9852,6 +10099,7 @@ const DATA = {
     }
     const nextOtherObj = Object.assign({}, existingOtherObj, {
       _v: 3,
+      _ts: nextPersistTs(),
       mode: otherMode,
       ds: 'full',
       view: existingOtherObj.view || 'card',
@@ -9878,7 +10126,9 @@ const DATA = {
     });
 
     try {
-      localStorage.setItem(OTHER_MODE_KEY, JSON.stringify(nextOtherObj));
+      const nextOtherRaw = JSON.stringify(nextOtherObj);
+      localStorage.setItem(OTHER_MODE_KEY, nextOtherRaw);
+      idbPut(OTHER_MODE_KEY, nextOtherRaw);
     } catch (err) {
       alert('复制进度失败（本地存储受限）：' + (err && err.message ? err.message : err));
       return;
@@ -9887,8 +10137,13 @@ const DATA = {
     modal.classList.remove('open');
     showToast('已将进度复制到「' + otherLabel + '」（已斩 ' + srcKnownCnt + ' ' + UNIT + '）', () => {
       try {
-        if (prevOtherRaw === null) localStorage.removeItem(OTHER_MODE_KEY);
-        else localStorage.setItem(OTHER_MODE_KEY, prevOtherRaw);
+        if (prevOtherRaw === null) {
+          localStorage.removeItem(OTHER_MODE_KEY);
+          idbDelete(OTHER_MODE_KEY);
+        } else {
+          localStorage.setItem(OTHER_MODE_KEY, prevOtherRaw);
+          idbPut(OTHER_MODE_KEY, prevOtherRaw);
+        }
         showToast('已撤销：已恢复「' + otherLabel + '」原有进度');
       } catch {}
     });
@@ -10050,6 +10305,7 @@ const DATA = {
     }
     if (bookModalEl.classList.contains('open')) renderBookModal();
     if (currentScreen === 'cover') renderCover();
+    if (typeof checkSwUpdate === 'function') checkSwUpdate(true);
   }
   window.addEventListener('pageshow', (e) => {
     refreshOnForeground();
@@ -10091,6 +10347,7 @@ const DATA = {
   buildGroupSelect();
   rebuildDeck(false);
   showCover();
+  restoreNewerFromIdb();
   try {
     const sp = new URLSearchParams(location.search);
     if (sp.get('plan') === '1') {
@@ -10101,23 +10358,115 @@ const DATA = {
     }
   } catch {}
   syncThemePillUI();
+
+  // Service Worker registration + safe one-tap update banner
   const settingsSwEl = document.getElementById('settingsSwStatus');
+  const swUpdateBannerEl = document.getElementById('swUpdateBanner');
+  const swUpdateApplyBtn = document.getElementById('swUpdateApplyBtn');
+  const swUpdateCloseBtn = document.getElementById('swUpdateCloseBtn');
+  const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+  let swRegRef = null;
+  let swUpdateReady = false;
+  let swBannerDismissed = false;
+  let lastSwCheckAt = 0;
+
+  function showSwUpdateBanner(force) {
+    swUpdateReady = true;
+    if (swBannerDismissed && !force) return;
+    if (swUpdateBannerEl) swUpdateBannerEl.classList.add('show');
+    if (checkUpdateBtn) {
+      checkUpdateBtn.textContent = '立即更新';
+      checkUpdateBtn.classList.add('active');
+    }
+    if (settingsSwEl) settingsSwEl.textContent = '✨ 新版本已就绪，点击「立即更新」安全刷新';
+  }
+
+  async function applySafeSwReload() {
+    if (swUpdateApplyBtn) {
+      swUpdateApplyBtn.disabled = true;
+      swUpdateApplyBtn.textContent = '保存中…';
+    }
+    try {
+      if (typeof flushPendingDetailDecision === 'function') flushPendingDetailDecision(true);
+      persist();
+      await flushIdbWrites(900);
+    } catch {}
+    location.reload();
+  }
+
+  if (swUpdateApplyBtn) swUpdateApplyBtn.addEventListener('click', applySafeSwReload);
+  if (swUpdateCloseBtn) {
+    swUpdateCloseBtn.addEventListener('click', () => {
+      swBannerDismissed = true;
+      if (swUpdateBannerEl) swUpdateBannerEl.classList.remove('show');
+    });
+  }
+
+  function checkSwUpdate(silent) {
+    if (!swRegRef) {
+      if (!silent) showToast('当前环境不支持离线更新检测');
+      return;
+    }
+    if (swUpdateReady) {
+      if (!silent) applySafeSwReload();
+      else showSwUpdateBanner(false);
+      return;
+    }
+    const now = Date.now();
+    if (silent && now - lastSwCheckAt < 60000) return;
+    lastSwCheckAt = now;
+    if (!silent && checkUpdateBtn) checkUpdateBtn.textContent = '检查中…';
+    swRegRef.update().then(() => {
+      if (!silent) {
+        setTimeout(() => {
+          if (checkUpdateBtn && !swUpdateReady) checkUpdateBtn.textContent = '检查更新';
+          if (swUpdateReady) {
+            showSwUpdateBanner(true);
+          } else if (swRegRef.installing || swRegRef.waiting) {
+            showToast('正在下载新版本，稍后自动提示更新…');
+          } else {
+            showToast('当前已是最新版本 ✓');
+          }
+        }, 700);
+      }
+    }).catch(() => {
+      if (!silent) {
+        if (checkUpdateBtn) checkUpdateBtn.textContent = '检查更新';
+        showToast('检查更新失败，请确认网络畅通');
+      }
+    });
+  }
+
+  if (checkUpdateBtn) {
+    checkUpdateBtn.addEventListener('click', () => checkSwUpdate(false));
+  }
+
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    const hadSwController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadSwController) showSwUpdateBanner(false);
+    });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-      if (!settingsSwEl) return;
-      if (navigator.serviceWorker.controller) {
-        settingsSwEl.textContent = '✓ 已离线缓存，安装后全屏秒开、断网可用';
-      } else {
-        reg.addEventListener('updatefound', () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'activated') {
+      swRegRef = reg;
+      if (reg.waiting && hadSwController) showSwUpdateBanner(false);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'activated') {
+            if (hadSwController) {
+              showSwUpdateBanner(false);
+            } else if (settingsSwEl) {
               settingsSwEl.textContent = '✓ 已离线缓存，安装后全屏秒开、断网可用';
             }
-          });
+          }
         });
+      });
+      if (settingsSwEl && hadSwController && !swUpdateReady) {
+        settingsSwEl.textContent = '✓ 已离线缓存，安装后全屏秒开、断网可用';
       }
+      // Check for newer version shortly after open
+      setTimeout(() => checkSwUpdate(true), 2500);
     }).catch(() => {
       if (settingsSwEl) settingsSwEl.textContent = '全屏秒开，支持添加到手机桌面';
     });
