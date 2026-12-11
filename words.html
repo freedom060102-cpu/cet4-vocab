@@ -776,6 +776,7 @@
     display: none;
     flex-direction: column;
     overflow: hidden;
+    position: relative;
   }
   .list-toolbar {
     padding: 8px 14px;
@@ -1028,6 +1029,46 @@
     flex-shrink: 0;
   }
   .batch-bar.show { display: flex; }
+  .star-jump-bottom-btn {
+    position: absolute;
+    left: 16px;
+    bottom: calc(18px + var(--safe-bottom));
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--primary);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px -4px rgba(17, 24, 39, 0.18), 0 2px 6px rgba(17, 24, 39, 0.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 25;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px) scale(0.92);
+    transition: opacity 0.2s ease, transform 0.2s ease, bottom 0.2s ease;
+  }
+  [data-theme="dark"] .star-jump-bottom-btn {
+    background: rgba(22, 28, 36, 0.92);
+    border-color: rgba(148, 163, 184, 0.24);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+  .star-jump-bottom-btn.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .star-jump-bottom-btn.show:active {
+    transform: translateY(0) scale(0.92);
+  }
+  .star-jump-bottom-btn.above-batch {
+    bottom: calc(74px + var(--safe-bottom));
+  }
   .batch-btn {
     border: 1px solid var(--border);
     background: var(--surface);
@@ -3861,6 +3902,13 @@
         <button class="star-resume-cta" id="starResumeBtn" type="button">▶ 从上次继续</button>
       </div>
       <div class="word-list" id="wordListContainer"></div>
+      <button class="star-jump-bottom-btn" id="starJumpBottomBtn" type="button" aria-label="直达生词本底部">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v12"></path>
+          <path d="M7 11l5 5 5-5"></path>
+          <path d="M5 20h14"></path>
+        </svg>
+      </button>
       <div class="batch-bar" id="batchBar">
         <button class="batch-btn" id="batchSelectAllBtn">全选</button>
         <button class="batch-btn primary-green" id="batchPinTopBtn" disabled>⬆️ 置顶 (0)</button>
@@ -7690,10 +7738,102 @@ const DATA = {
   }
 
   // ==================== LIST VIEW (Preserved + Star Book Edit & Drag Reorder) ====================
+  let starBottomReached = false;
+  let starBottomTopEdge = -1;
+
+  function computeStarBottomScreenTopEdge(container) {
+    const cRect = container.getBoundingClientRect();
+    const items = container.querySelectorAll('.list-item');
+    for (let i = 0; i < items.length; i++) {
+      const r = items[i].getBoundingClientRect();
+      if (r.bottom > cRect.top + 2) {
+        return (r.top - cRect.top) + container.scrollTop;
+      }
+    }
+    return Math.max(0, container.scrollHeight - container.clientHeight);
+  }
+
+  function updateStarJumpBottomBtn(resetAnchor) {
+    const btn = document.getElementById('starJumpBottomBtn');
+    const container = document.getElementById('wordListContainer');
+    if (!btn || !container) return;
+
+    const isStarListVisible = state.view === 'list' && state.filter === 'star' && activeDeck.length > 0;
+    if (!isStarListVisible) {
+      starBottomReached = false;
+      starBottomTopEdge = -1;
+      btn.classList.remove('show');
+      return;
+    }
+
+    btn.classList.toggle('above-batch', !!batchMode);
+
+    const clientH = container.clientHeight;
+    const scrollH = container.scrollHeight;
+    const maxScroll = scrollH - clientH;
+    if (clientH <= 0 || maxScroll <= 16) {
+      starBottomReached = false;
+      starBottomTopEdge = -1;
+      btn.classList.remove('show');
+      return;
+    }
+
+    if (resetAnchor) {
+      starBottomReached = false;
+      starBottomTopEdge = -1;
+    }
+
+    const scrollTop = container.scrollTop;
+    const atBottom = scrollTop >= maxScroll - 8;
+
+    if (atBottom) {
+      starBottomReached = true;
+      starBottomTopEdge = computeStarBottomScreenTopEdge(container);
+      btn.classList.remove('show');
+      return;
+    }
+
+    if (starBottomReached) {
+      const viewportBottom = scrollTop + clientH;
+      const anchorTop = starBottomTopEdge >= 0 ? starBottomTopEdge : maxScroll;
+      // Only show again once ALL words that were visible on the bottom screen have scrolled out of view
+      if (viewportBottom <= anchorTop + 2) {
+        starBottomReached = false;
+        starBottomTopEdge = -1;
+        btn.classList.add('show');
+      } else {
+        btn.classList.remove('show');
+      }
+      return;
+    }
+
+    btn.classList.add('show');
+  }
+
+  (function bindStarJumpBottom() {
+    const container = document.getElementById('wordListContainer');
+    const btn = document.getElementById('starJumpBottomBtn');
+    if (container) {
+      container.addEventListener('scroll', () => updateStarJumpBottomBtn(false), { passive: true });
+    }
+    if (btn && container) {
+      btn.addEventListener('click', () => {
+        container.scrollTop = container.scrollHeight;
+        updateStarJumpBottomBtn(false);
+      });
+    }
+    window.addEventListener('resize', () => {
+      if (state.view === 'list' && state.filter === 'star') updateStarJumpBottomBtn(false);
+    });
+  })();
+
   function updateBatchBarUI() {
     const cnt = selectedStars.size;
     const batchBar = document.getElementById('batchBar');
-    batchBar.classList.toggle('show', batchMode && state.view === 'list' && state.filter === 'star');
+    const showBatch = batchMode && state.view === 'list' && state.filter === 'star';
+    batchBar.classList.toggle('show', showBatch);
+    const jumpBtn = document.getElementById('starJumpBottomBtn');
+    if (jumpBtn) jumpBtn.classList.toggle('above-batch', showBatch);
     const allBtn = document.getElementById('batchSelectAllBtn');
     allBtn.textContent = (activeDeck.length > 0 && cnt === activeDeck.length) ? '取消全选' : '全选';
     const pinTopBtn = document.getElementById('batchPinTopBtn');
@@ -7927,6 +8067,7 @@ const DATA = {
       } else {
         container.innerHTML = '<div class="empty-state">当前列表暂无' + ITEM_NAME + ' ✨<br>可返回首桌面或使用顶部搜索查词</div>';
       }
+      updateStarJumpBottomBtn(true);
       return;
     }
 
@@ -8095,6 +8236,7 @@ const DATA = {
     }
     container.innerHTML = '';
     container.appendChild(frag);
+    requestAnimationFrame(() => updateStarJumpBottomBtn(true));
   }
 
 
