@@ -2598,22 +2598,6 @@
     position: relative;
   }
   .cover-dock-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.12); }
-  .cover-dock-badge {
-    position: absolute;
-    top: 2px;
-    right: 6px;
-    background: #f59e0b;
-    color: #111827;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 0 5px;
-    min-width: 16px;
-    height: 16px;
-    line-height: 16px;
-    border-radius: 999px;
-    display: none;
-  }
-  .cover-dock-badge.show { display: inline-block; }
 
   /* ==================== NEW 3-CHOICE & 2-STAGE LEARNING CONTROLS ==================== */
   .controls {
@@ -3637,7 +3621,6 @@
         </button>
 
         <button class="cover-dock-btn" id="coverStarBtn" type="button" title="生词本">
-          <span class="cover-dock-badge" id="coverStarBadge">0</span>
           <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 7h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"></path>
             <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -5389,11 +5372,9 @@ const DATA = {
     // Counts
     const total = DATA.full.length;
     let knownCnt = 0;
-    let starCnt = 0;
     for (const [wid] of DATA.full) {
       const w = DICT[wid][0];
       if (state.known[w]) knownCnt++;
-      if (state.star[w]) starCnt++;
     }
     const remainLearn = Math.max(0, total - knownCnt);
     const dueCnt = getTotalDueReviewCount();
@@ -5404,10 +5385,6 @@ const DATA = {
 
     document.getElementById('coverLearnNum').textContent = todayGoal > 0 ? todayLeft : remainLearn;
     document.getElementById('coverReviewNum').textContent = dueCnt;
-
-    const starBadge = document.getElementById('coverStarBadge');
-    starBadge.textContent = starCnt > 99 ? '99+' : String(starCnt);
-    starBadge.classList.toggle('show', starCnt > 0);
   }
 
   function showCover() {
