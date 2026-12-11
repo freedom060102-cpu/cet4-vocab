@@ -6636,7 +6636,6 @@ const DATA = {
       pendingSnapshot = {
         word,
         prevKnown: !!state.known[word],
-        prevStar: !!state.star[word],
         prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null
       };
     }
@@ -6849,7 +6848,6 @@ const DATA = {
       : {
           word,
           prevKnown: !!state.known[word],
-          prevStar: !!state.star[word],
           prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null
         };
     pendingSnapshot = null;
@@ -7243,7 +7241,6 @@ const DATA = {
       : {
           word,
           prevKnown: !!state.known[word],
-          prevStar: !!state.star[word],
           prevSrs: state.srs[word] ? JSON.parse(JSON.stringify(state.srs[word])) : null
         };
     pendingSnapshot = null;
@@ -7251,7 +7248,6 @@ const DATA = {
     historyStack.push({
       word,
       prevKnown: snap.prevKnown,
-      prevStar: snap.prevStar,
       prevSrs: snap.prevSrs,
       prevGroup
     });
@@ -7335,7 +7331,6 @@ const DATA = {
         if (pendingSnapshot.prevSrs) state.srs[curWord] = pendingSnapshot.prevSrs;
         else delete state.srs[curWord];
         if (pendingSnapshot.prevKnown) state.known[curWord] = 1; else delete state.known[curWord];
-        if (pendingSnapshot.prevStar) state.star[curWord] = 1; else delete state.star[curWord];
         pendingSnapshot = null;
         persist();
         updateCountsOnly();
@@ -7419,7 +7414,6 @@ const DATA = {
         buildGroupSelect();
       }
       if (last.prevKnown) state.known[last.word] = 1; else delete state.known[last.word];
-      if (last.prevStar) state.star[last.word] = 1; else delete state.star[last.word];
       if (last.prevSrs) state.srs[last.word] = last.prevSrs; else delete state.srs[last.word];
       persist();
       rebuildDeck(false);
